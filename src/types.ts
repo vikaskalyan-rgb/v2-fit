@@ -1,6 +1,6 @@
-export type Person = 'vikas' | 'varsha'
-export const PEOPLE: Person[] = ['vikas', 'varsha']
-export const NAME: Record<Person, string> = { vikas: 'Vikas', varsha: 'Varsha' }
+export type Person = 'vikas'
+export const PEOPLE: Person[] = ['vikas']
+export const NAME: Record<Person, string> = { vikas: 'Vikas' }
 
 export type MuscleId =
   | 'upper-traps' | 'mid-traps-rhomboids' | 'front-delts' | 'side-delts' | 'rear-delts'
@@ -148,6 +148,8 @@ export interface Profile {
   dailyCore?: boolean
   /** Daily cardio target in minutes (0 = off). Unset = 30 for Vikas, 0 for Varsha. */
   cardioDaily?: number
+  /** Training split. Unset = 'hybrid' (Upper/Lower + Push/Pull/Lower+Arms). 'bodypart' = one muscle a day. */
+  split?: 'hybrid' | 'bodypart'
   onboarded: boolean
   /** Editable targets (fall back to the coach's defaults when unset) */
   waterL?: number

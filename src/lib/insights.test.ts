@@ -50,9 +50,8 @@ describe('insights', () => {
     const both = intakeOn('vikas', row('2026-11-17', { eaten: { lunch: true }, extras: ex }), prof(), st)
     expect(both.kcal).toBe(meal.kcal + 380)
   })
-  it('a surplus is good for Vikas and a deficit is good for Varsha', () => {
+  it('a surplus is good for Vikas', () => {
     expect(balanceTone('vikas', 300)).toBe('good'); expect(balanceTone('vikas', -400)).toBe('warn')
-    expect(balanceTone('varsha', -400)).toBe('good'); expect(balanceTone('varsha', 300)).toBe('warn'); expect(balanceTone('varsha', -1200)).toBe('warn')
     expect(balanceTone('vikas', null)).toBe('plain')
   })
   it('narrates the week in plain, goal-aware words', () => {
@@ -62,8 +61,6 @@ describe('insights', () => {
     const low = narrate('vikas', stats, sum, { kcal: 2800, protein: 130 }, 7500)
     expect(low[0].tone).toBe('warn'); expect(low[0].text).toContain('500 kcal a day under target')
     expect(low[1].text).toContain('Protein hit on 7 of 7')
-    const cut = narrate('varsha', stats, sum, { kcal: 2800, protein: 130 }, 9500)
-    expect(cut[0].tone).toBe('good')
     expect(narrate('vikas', [], summarize([]), { kcal: 2800, protein: 130 }, 7500)).toEqual([])
   })
 })

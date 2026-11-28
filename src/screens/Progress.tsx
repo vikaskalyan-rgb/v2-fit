@@ -15,10 +15,9 @@ import { EX, exName } from '../data/exercises'
 import { Btn, Card, Chip, Empty, Section, Segmented, Sheet, Skeletons, Stepper, cx, item, stagger } from '../components/ui'
 
 const FIELDS: Record<Person, { k: string; label: string }[]> = {
-  varsha: [{ k: 'waist', label: 'Waist' }, { k: 'hips', label: 'Hips' }, { k: 'shoulders', label: 'Shoulders (circumference)' }, { k: 'chest', label: 'Chest' }, { k: 'arm', label: 'Arm' }],
   vikas: [{ k: 'chest', label: 'Chest' }, { k: 'arm', label: 'Arm' }, { k: 'shoulders', label: 'Shoulders' }, { k: 'waist', label: 'Waist' }],
 }
-const RATE: Record<Person, [number, number]> = { vikas: [0.25, 0.35], varsha: [-0.5, -0.3] }
+const RATE: Record<Person, [number, number]> = { vikas: [0.25, 0.35] }
 const POSES = ['front', 'side', 'back', 'relaxed'] as const
 
 export function Progress() {
@@ -58,16 +57,12 @@ function Headline({ person, weights, measures }: { person: Person; weights: Weig
   return (
     <div className="mt-3">
       <div className="grid grid-cols-2 gap-2">
-        {person === 'varsha' ? <>
-          <Tile label="Shoulder : hip" value={ratio(last)?.toFixed(2) ?? '—'} sub={ratio(first) && ratio(last) && first !== last ? `${(ratio(last)! - ratio(first)!) >= 0 ? '+' : ''}${(ratio(last)! - ratio(first)!).toFixed(2)} since you started` : 'Add measurements to track'} />
-          <Tile label="Waist trend" value={dWaist === null ? '—' : `${dWaist > 0 ? '+' : ''}${dWaist.toFixed(1)} cm`} sub={last?.v.waist ? `Now ${last.v.waist} cm` : 'Add measurements to track'} />
-        </> : <>
+        {<>
           <Tile label="7-day average" value={hidden ? 'Hidden' : avg.length ? `${avg[avg.length - 1].avg.toFixed(1)} kg` : '—'} sub={hidden ? 'Private' : dW === null ? 'Log a few weigh-ins' : `${dW >= 0 ? '+' : ''}${dW.toFixed(1)} kg since you started`} />
           <Tile label="Waist" value={last?.v.waist ? `${last.v.waist} cm` : '—'} sub={dWaist === null ? 'Add measurements to track' : `${dWaist > 0 ? '+' : ''}${dWaist.toFixed(1)} cm since you started`} />
         </>}
       </div>
       {person === 'vikas' && waist4 > 2 && <div className="mt-2 rounded-2xl border border-warn/40 bg-warn/10 text-warn px-3 py-2.5 text-[14px] flex gap-2"><AlertTriangle size={18} className="shrink-0 mt-0.5" /> Waist is up {waist4.toFixed(1)} cm in 4 weeks — the surplus may be too high.</div>}
-      {person === 'varsha' && <p className="text-[12px] text-mute mt-2 px-1">These two tell the real story — stronger shoulders and posture show here before the scale moves.</p>}
     </div>
   )
 }

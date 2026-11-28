@@ -1,9 +1,8 @@
 import type { Person } from '../types'
 import type { MealOption, MealPlan, SlotDef, SlotId } from '../data/meals.types'
 import { vikasMeals } from '../data/meals.vikas'
-import { varshaMeals } from '../data/meals.varsha'
 
-export const DEFAULT_PLANS: Record<Person, MealPlan> = { vikas: vikasMeals, varsha: varshaMeals }
+export const DEFAULT_PLANS: Record<Person, MealPlan> = { vikas: vikasMeals }
 /** The meal plan in use — the coach's, or your edited copy (see lib/content.ts). */
 export const PLANS: Record<Person, MealPlan> = { ...DEFAULT_PLANS }
 export const WEEK_THEMES = ['Classic', 'South Indian', 'North Indian', 'Mix'] as const

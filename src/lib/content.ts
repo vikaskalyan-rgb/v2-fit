@@ -1,7 +1,7 @@
 import type { Block, Person, ProgramDef } from '../types'
 import { PEOPLE, WEEKDAYS } from '../types'
 import type { MealPlan } from '../data/meals.types'
-import { DEFAULT_PROGRAMS, PROGRAMS } from '../engine/program'
+import { basePlan, PROGRAMS } from '../engine/program'
 import { DEFAULT_PLANS, PLANS, clearRotationCache } from '../engine/rotation'
 import { EX } from '../data/exercises'
 import { CARBS } from '../data/foods'
@@ -39,7 +39,7 @@ export function applyContent() {
   const { content } = useStore.getState()
   for (const p of PEOPLE as Person[]) {
     const prog = content.programs[p]
-    PROGRAMS[p] = programOk(prog) ? prog : DEFAULT_PROGRAMS[p]
+    PROGRAMS[p] = programOk(prog) ? prog : basePlan(p, useStore.getState().profiles[p]?.split)
     const meal = content.meals[p]
     PLANS[p] = planOk(meal) ? meal : DEFAULT_PLANS[p]
   }
@@ -59,12 +59,18 @@ export function watchContent() {
     useStore.setState({ contentRev: s.contentRev + 1 })
   })
 }
+/** Switch the training split. Clears your edits to the old plan so the new split loads clean. */
+export function setSplit(person: Person, split: 'hybrid' | 'bodypart') {
+  useStore.getState().set((x) => { x.profiles[person].split = split; delete x.content.programs[person]; delete x.contentAt[`program:${person}`] })
+  applyContent()
+  useStore.setState((s) => ({ contentRev: s.contentRev + 1 }))
+}
 export const isEdited = (person: Person, what: 'programs' | 'meals') => !!useStore.getState().content[what][person]
 
 /* ---- editing helpers: always copy-on-write from the coach's plan ---- */
 export function editProgram(person: Person, fn: (p: ProgramDef) => void) {
   useStore.getState().set((x) => {
-    const base = x.content.programs[person] ?? structuredClone(DEFAULT_PROGRAMS[person])
+    const base = x.content.programs[person] ?? structuredClone(basePlan(person, x.profiles[person].split))
     fn(base)
     x.content.programs[person] = base
     x.contentAt[`program:${person}`] = Date.now()

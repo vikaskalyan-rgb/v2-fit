@@ -137,9 +137,6 @@ function Intro({ a }: { a: Active }) {
 function Warmup({ a, steps, kind, past }: { a: Active; steps: Step[]; kind: string; past: Record<string, Past[]> }) {
   const person = usePerson()
   const patch = useStore((s) => s.patchActive)
-  const sounds = useStore((s) => s.settings.sounds)
-  const cd = useCountdown(300, sounds)
-  const drills = a.isDay0 ? [] : kind === 'lower' ? WARMUP.lower : kind === 'upper' ? WARMUP.upper : kind === 'full' ? [...WARMUP.upper, ...WARMUP.lower] : []
   const first = steps.find((s) => s.star && s.kind === 'lift')
   const firstEx = first ? EX[first.ex] : null
   const working = first ? suggest(past[first.ex] ?? [], first, firstEx!.loadType).weight ?? past[first.ex]?.[0]?.w : undefined
@@ -148,23 +145,14 @@ function Warmup({ a, steps, kind, past }: { a: Active; steps: Step[]; kind: stri
     <>
       <Top title="Warm-up" sub={a.title} />
       <div className="flex-1 overflow-y-auto px-4 pb-4 no-scrollbar">
-        <div className="card p-5 mt-2 text-center">
-          <RoutineImage id={ROUTINE_ID[WARMUP.general]} person={person} className="aspect-video w-full mb-3" />
-          <div className="text-[13px] text-mute">{a.isDay0 ? DAY0.warmup : WARMUP.general}</div>
-          <div className="display text-[64px] font-semibold num leading-none mt-2">{mmss(cd.left)}</div>
-          <div className="flex justify-center gap-2 mt-4">
-            <Btn onClick={cd.toggle}>{cd.running ? <><Pause size={18} /> Pause</> : cd.done ? <><Check size={18} /> Done</> : <><Play size={18} /> Start 5 min</>}</Btn>
-          </div>
-        </div>
-        {drills.length > 0 && <>
-          <h3 className="display font-semibold mt-5 mb-2">Then</h3>
-          <div className="space-y-2">{drills.map((d, i) => (
-            <button key={d} type="button" onClick={() => tog(`wu${i}`)} aria-pressed={!!a.checks[`wu${i}`]} className="w-full min-h-[52px] flex items-center gap-3 text-left px-3 rounded-2xl bg-s2 border border-line/60">
-              <span className={cx('w-7 h-7 rounded-full grid place-items-center border shrink-0', a.checks[`wu${i}`] ? 'accent-grad border-transparent text-[#08080c]' : 'border-line')}>{a.checks[`wu${i}`] && <Check size={16} />}</span>
-              <RoutineImage id={ROUTINE_ID[d]} person={person} className="w-16 h-16" />
-              <span className="text-[15px]">{d}</span>
-            </button>))}</div>
-        </>}
+        <div className="card p-4 mt-2"><div className="display text-[20px] font-semibold">Daily warm-up</div>
+          <div className="text-[13px] text-mute mt-0.5">{WARMUP.routine.length} moves · about 6 min · tap each one as you finish it</div></div>
+        <div className="space-y-2 mt-3">{WARMUP.routine.map((d, i) => (
+          <button key={d} type="button" onClick={() => tog(`wu${i}`)} aria-pressed={!!a.checks[`wu${i}`]} className="w-full min-h-[52px] flex items-center gap-3 text-left px-3 rounded-2xl bg-s2 border border-line/60">
+            <span className={cx('w-7 h-7 rounded-full grid place-items-center border shrink-0', a.checks[`wu${i}`] ? 'accent-grad border-transparent text-[#08080c]' : 'border-line')}>{a.checks[`wu${i}`] && <Check size={16} />}</span>
+            <RoutineImage id={ROUTINE_ID[d]} person={person} className="w-16 h-16" />
+            <span className="text-[15px]">{d}</span>
+          </button>))}</div>
         {first && !a.isDay0 && (
           <div className="card p-4 mt-5">
             <div className="text-[13px] text-mute">Ramp-up sets · {exName(first.ex)}</div>

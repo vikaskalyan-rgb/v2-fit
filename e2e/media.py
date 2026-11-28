@@ -9,7 +9,7 @@ async def main():
         await pg.goto(URL); await pg.wait_for_timeout(800)
         await pg.get_by_text('I understand').click(); await pg.get_by_text('Start as Vikas').click(); await pg.get_by_text('Build my plan').click(); await pg.wait_for_timeout(700)
         await pg.get_by_role('button',name='Got it').click(); await pg.wait_for_timeout(400)
-        await pg.get_by_role('button',name='I’m Vikas').click(); await pg.wait_for_timeout(400)
+        await pg.wait_for_timeout(0); await pg.wait_for_timeout(400)
         await pg.get_by_role('button',name='Library',exact=True).click(); await pg.wait_for_timeout(600)
         await pg.get_by_text('Dumbbell Curl',exact=True).first.click(); await pg.wait_for_timeout(1500)
         v=pg.locator('video')

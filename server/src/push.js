@@ -28,8 +28,8 @@ const clean = (s, n) => String(s ?? '').slice(0, n)
 export function validate(body) {
   const sub = body?.subscription
   if (!sub || typeof sub.endpoint !== 'string' || !/^https:\/\//.test(sub.endpoint) || sub.endpoint.length > 600 || !sub.keys?.p256dh || !sub.keys?.auth) throw new PushError(400, 'Invalid push subscription')
-  const person = body.person === 'varsha' ? 'varsha' : body.person === 'vikas' ? 'vikas' : null
-  if (!person) throw new PushError(400, 'person must be vikas or varsha')
+  const person = body.person === 'vikas' ? 'vikas' : null
+  if (!person) throw new PushError(400, 'person must be vikas')
   const raw = Array.isArray(body.items) ? body.items : []
   if (raw.length > 200) throw new PushError(400, 'Too many reminders')
   const items = raw.map((i) => ({ date: clean(i.date, 10), at: Math.round(Number(i.at)), title: clean(i.title, 80), body: clean(i.body, 160), ...(/^[vr]-[a-z0-9]{1,4}$/.test(i.img ?? '') ? { img: i.img } : {}), ...(/^[a-z0-9-]{1,24}$/.test(i.slot ?? '') ? { slot: i.slot } : {}), ...(i.tag === 'water' ? { tag: 'water' } : {}) }))

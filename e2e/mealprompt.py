@@ -14,7 +14,7 @@ async def main():
         await pg.get_by_text('I understand').click(); await pg.wait_for_timeout(300)
         await pg.get_by_text('Start as Vikas').click(); await pg.get_by_text('Build my plan').click(); await pg.wait_for_timeout(700)
         await pg.get_by_role('button',name='Got it').click(); await pg.wait_for_timeout(600)
-        await pg.get_by_role('button',name='I’m Vikas').click(); await pg.wait_for_timeout(400)
+        await pg.wait_for_timeout(0); await pg.wait_for_timeout(400)
         today=await pg.evaluate("new Date(Date.now()+330*60000).toISOString().slice(0,10)")
         await pg.goto(f'{URL}/?meal=breakfast&date={today}&p=vikas'); await pg.wait_for_timeout(1500)
         check('prompt opens from notification tap', await pg.get_by_test_id('meal-prompt').count()==1)

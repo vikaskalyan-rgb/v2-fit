@@ -4,7 +4,7 @@ import { ArrowDown, ArrowLeft, ArrowUp, Plus, RotateCcw, Trash2 } from 'lucide-r
 import { useStore, usePerson } from '../store'
 import { NAME, WD_LABEL, WEEKDAYS, type Block, type Lift, type SessionDef, type Weekday } from '../types'
 import { EXERCISES, exName } from '../data/exercises'
-import { DEFAULT_PROGRAMS, PROGRAMS } from '../engine/program'
+import { basePlan, PROGRAMS } from '../engine/program'
 import { DEFAULT_PLANS, PLANS } from '../engine/rotation'
 import { DEFAULT_STEPS, DEFAULT_WATER_L, waterTarget, stepsTarget } from '../engine/nutrition'
 import { editMeals, editProgram, resetContent } from '../lib/content'
@@ -98,7 +98,7 @@ function WorkoutEditor() {
     setPicker(null); setQ('')
   }
   const list = EXERCISES.filter((e) => e.name.toLowerCase().includes(q.toLowerCase()))
-  const isEdited = JSON.stringify(def) !== JSON.stringify(DEFAULT_PROGRAMS[person].days[wd])
+  const isEdited = JSON.stringify(def) !== JSON.stringify(basePlan(person, useStore.getState().profiles[person].split).days[wd])
 
   return (
     <>
@@ -116,7 +116,7 @@ function WorkoutEditor() {
         </div>
         <label className="text-[12px] uppercase tracking-widest text-mute font-semibold block mt-3">Coach note</label>
         <input aria-label="Session note" className={cx(field, 'mt-1')} value={def.note ?? ''} placeholder="Shown at the top of the session" onChange={(e) => edit((d) => { d.note = e.target.value || undefined })} />
-        {isEdited && <div className="mt-3"><Btn kind="ghost" className="w-full" onClick={() => editProgram(person, (p) => { p.days[wd] = structuredClone(DEFAULT_PROGRAMS[person].days[wd]) })}><RotateCcw size={16} /> Reset {WD_LABEL[wd]} to coach plan</Btn></div>}
+        {isEdited && <div className="mt-3"><Btn kind="ghost" className="w-full" onClick={() => editProgram(person, (p) => { p.days[wd] = structuredClone(basePlan(person, useStore.getState().profiles[person].split).days[wd]) })}><RotateCcw size={16} /> Reset {WD_LABEL[wd]} to coach plan</Btn></div>}
       </Card>
 
       <div className="mt-3 space-y-3">

@@ -8,7 +8,7 @@ import { Btn, Sheet, Skeletons, cx, spring } from './components/ui'
 import { Onboarding, ProfileForm, InstallGuide } from './screens/Onboarding'
 import { Today } from './screens/Today'
 import { maybeAdjust } from './lib/adjust'
-import { patchDay } from './db'
+import { patchDay, purgeVarsha } from './db'
 import { PLANS } from './engine/rotation'
 import { useSync } from './lib/sync'
 const Plan = lazy(() => import('./screens/Plan').then((m) => ({ default: m.Plan })))
@@ -38,10 +38,17 @@ export default function App() {
   const overlay = useStore((s) => s.overlay)
   const toast = useStore((s) => s.toast)
   const me = useStore((s) => s.me)
-  const [askLater, setAskLater] = useState(false)
   const [meal, setMeal] = useState<{ slot: string; date: string; person: Person } | null>(null)
   const { setTab, open, setPerson } = useStore.getState()
-  const { needRefresh: [needRefresh], updateServiceWorker } = useRegisterSW()
+  const { needRefresh: [needRefresh], updateServiceWorker } = useRegisterSW({
+    // iPhones keep the home-screen app alive for days, so look for a new version whenever it comes back to the front, and hourly.
+    onRegisteredSW(_url, reg) {
+      if (!reg) return
+      const check = () => { if (navigator.onLine) void reg.update().catch(() => undefined) }
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check() })
+      setInterval(check, 60 * 60 * 1000)
+    },
+  })
 
   useEffect(() => {
     const root = document.documentElement
@@ -59,7 +66,7 @@ export default function App() {
   useEffect(() => { const m = useStore.getState().me; if (m && useStore.getState().profiles[m].onboarded) setPerson(m) }, []) // eslint-disable-line
   // Reminder taps: "Ate it" arrives as a message; a plain tap (iPhone) arrives as a message or as ?meal= in the address.
   useEffect(() => {
-    const ok = (d: { slot?: string; date?: string; person?: string }) => !!d.slot && /^\d{4}-\d{2}-\d{2}$/.test(d.date ?? '') && (d.person === 'vikas' || d.person === 'varsha')
+    const ok = (d: { slot?: string; date?: string; person?: string }) => !!d.slot && /^\d{4}-\d{2}-\d{2}$/.test(d.date ?? '') && d.person === 'vikas'
     const q = new URLSearchParams(location.search)
     const first = { slot: q.get('meal') ?? undefined, date: q.get('date') ?? undefined, person: q.get('p') ?? undefined }
     if (ok(first)) { setMeal(first as { slot: string; date: string; person: Person }); history.replaceState(null, '', location.pathname) }
@@ -73,6 +80,7 @@ export default function App() {
     return () => navigator.serviceWorker?.removeEventListener('message', on)
   }, [])
   useEffect(() => { void navigator.storage?.persist?.().catch(() => false) }, [])
+  useEffect(() => { void purgeVarsha().catch(() => undefined) }, [])
   useEffect(() => { document.getElementById('main')?.scrollTo(0, 0) }, [tab, person])
 
   const full = !!overlay && ['session', 'exercise', 'settings', 'review', 'editor', 'insights'].includes(overlay.type)
@@ -90,14 +98,6 @@ export default function App() {
               <div className="flex items-center gap-2 px-4 h-14">
                 <div className="display text-[22px] font-bold accent-grad-text select-none" aria-label="V squared Fit">V²</div>
                 <div className="flex-1 flex justify-center">
-                  <div className="inline-flex p-1 rounded-full bg-s2 border border-line/70" role="tablist" aria-label="Who's training">
-                    {PEOPLE.map((p: Person) => (
-                      <button key={p} type="button" role="tab" aria-selected={person === p} onClick={() => (profiles[p].onboarded ? setPerson(p) : open({ type: 'profile', person: p }))}
-                        className={cx('relative px-4 min-h-[40px] rounded-full text-[14px] font-semibold', person === p ? 'text-[#08080c]' : 'text-mute')}>
-                        {person === p && <motion.span layoutId="who" className="absolute inset-0 rounded-full accent-grad" transition={spring} />}
-                        <span className="relative">{NAME[p]}</span>
-                      </button>))}
-                  </div>
                 </div>
                 <button type="button" aria-label="Settings" onClick={() => open({ type: 'settings' })} className="relative w-11 h-11 grid place-items-center rounded-full bg-s2 border border-line/60"><Cog size={18} />{sync.linked && <span data-testid="sync-dot" data-state={sync.state} className={cx('absolute top-2 right-2 w-2.5 h-2.5 rounded-full border border-bg', sync.state === 'idle' ? 'bg-ok' : sync.state === 'syncing' ? 'bg-a1 animate-pulse' : 'bg-warn')} />}</button>
               </div>
@@ -140,10 +140,6 @@ export default function App() {
               {overlay?.type === 'review' && <Review key="review" />}
               {overlay?.type === 'profile' && <ProfileForm key="profile" person={overlay.person} sheet />}
             </Suspense>
-            <Sheet open={!me && !askLater && !overlay && !!ready && (standalone || flags.install)} onClose={() => setAskLater(true)} title="Whose phone is this?">
-              <p className="text-[14px] text-mute mb-4">The app opens on your profile and flags when you’re looking at the other one, so nothing gets logged on the wrong person. Both of you still see everything.</p>
-              <div className="grid grid-cols-2 gap-3">{PEOPLE.map((p) => <Btn key={p} kind={p === 'vikas' ? 'primary' : 'soft'} onClick={() => { useStore.getState().set((x) => { x.me = p }); setPerson(p) }}>I’m {NAME[p]}</Btn>)}</div>
-            </Sheet>
             <Sheet open={!!meal} onClose={() => setMeal(null)} title={meal ? `${PLANS[meal.person].slots.find((x) => x.id === meal.slot)?.label ?? 'Meal'}: did you eat it?` : ''}>
               <div className="grid grid-cols-2 gap-3 pb-2" data-testid="meal-prompt">
                 <Btn kind="primary" onClick={() => { if (meal) { void patchDay(meal.person, meal.date, (x) => { x.eaten[meal.slot] = true }); useStore.getState().say('Meal logged') } setMeal(null) }}>Ate it</Btn>

@@ -9,10 +9,12 @@ export const WEEK_MODS: Record<string, WeekMod> = {
   Prove: { name: 'Prove', rir: '1–2', hint: 'Beat the logbook on every ★ lift — a rep PR or a load PR. Never test a 1-rep max.' },
 }
 
+/** The same warm-up before every session, about 6 minutes. The cardio is its own daily target, so there is no bike or walk here. */
 export const WARMUP = {
-  general: '5 min easy bike or incline walk',
-  upper: ['Arm circles × 10', 'Band pull-aparts × 15', 'Scap push-ups × 10'],
-  lower: ['Bodyweight squats × 10', 'Glute bridges × 10', 'Leg swings × 10 per side', 'Hip-hinge drill × 10'],
+  routine: [
+    'Neck rotations × 5 each way', 'Arm circles × 10 each way', 'Jumping jacks × 30', 'High knees × 30 sec', 'Arm swings × 15',
+    'Shoulder stretch × 20 sec per arm', 'Neck stretch × 20 sec per side', 'Leg swings × 10 per side', 'Cat-cow × 10', 'Cobra stretch × 20 sec',
+  ],
   ramp: [{ pct: 0.5, reps: 8 }, { pct: 0.7, reps: 5 }, { pct: 0.85, reps: 2 }],
 }
 
@@ -21,9 +23,9 @@ export const COOLDOWN_HOLD = 30
 
 /** File ids for the warm-up / cool-down pictures in /media/routine (id.webp, id-2.webp for the second pose, id.f.webp for Varsha). */
 export const ROUTINE_ID: Record<string, string> = {
-  [WARMUP.general]: 'warm-bike',
-  'Arm circles × 10': 'arm-circles', 'Band pull-aparts × 15': 'band-pull-aparts', 'Scap push-ups × 10': 'scap-push-ups',
-  'Bodyweight squats × 10': 'bodyweight-squats', 'Glute bridges × 10': 'glute-bridges', 'Leg swings × 10 per side': 'leg-swings', 'Hip-hinge drill × 10': 'hip-hinge-drill',
+  'Neck rotations × 5 each way': 'neck-rotations', 'Arm circles × 10 each way': 'arm-circles', 'Jumping jacks × 30': 'jumping-jacks', 'High knees × 30 sec': 'high-knees',
+  'Arm swings × 15': 'arm-swings', 'Shoulder stretch × 20 sec per arm': 'shoulder-stretch', 'Neck stretch × 20 sec per side': 'neck-stretch',
+  'Leg swings × 10 per side': 'leg-swings', 'Cat-cow × 10': 'cat-cow', 'Cobra stretch × 20 sec': 'cobra-stretch',
   'Doorway chest stretch': 'doorway-chest-stretch', 'Lat stretch': 'lat-stretch', 'Hip-flexor stretch': 'hip-flexor-stretch', 'Hamstring stretch': 'hamstring-stretch', 'Child’s pose': 'childs-pose',
 }
 
@@ -39,7 +41,7 @@ export const DAY0 = {
     '4 progress photos — front, side, back, relaxed, same light',
   ],
   tour: ['Lat pulldown', 'Cable stack', 'Leg press', 'Smith machine', 'Dumbbell rack', 'Assisted pull-up machine'],
-  warmup: '5 min bike',
+  warmup: 'Daily warm-up',
   finish: 'Baseline saved. Week 1 starts tomorrow.',
 }
 

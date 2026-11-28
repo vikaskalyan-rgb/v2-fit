@@ -10,13 +10,13 @@ import { syncReminders } from '../lib/reminders'
 import { SessionEditor } from '../components/SessionEditor'
 import { RoutineSheet, type Routine } from '../components/RoutineSheet'
 import { startCore, startSession, todayPlan } from '../lib/session'
-import { cardioTarget, coreOn } from '../data/core'
+import { cardioTarget, coreFor, coreOn } from '../data/core'
 import { cardioTotals, fmtDuration } from '../lib/cardio'
 import { CardioTimer } from '../components/CardioTimer'
 import { exName } from '../data/exercises'
 import { PROGRAMS, resolveSession, sessionMuscles } from '../engine/program'
 import { addDays, fmtDate, greeting, istClock, istLong, istMinutes, week1Start } from '../engine/calendar'
-import { streak, weekKeys, otherPerson } from '../lib/history'
+import { streak, weekKeys } from '../lib/history'
 import { PLANS, dayMenu, optionById } from '../engine/rotation'
 import { fmtMin, mealName, mealTimes, scaleDay, targets, waterTarget } from '../engine/nutrition'
 import { BodyMap } from '../components/BodyMap'
@@ -25,8 +25,8 @@ import { downloadBackup } from '../lib/backup'
 import { extrasOf } from '../lib/insights'
 
 const FULL_DAY: Record<Weekday, string> = { mon: 'Monday', tue: 'Tuesday', wed: 'Wednesday', thu: 'Thursday', fri: 'Friday', sat: 'Saturday', sun: 'Sunday' }
-const WATER_L: Record<Person, number> = { vikas: 3.5, varsha: 2.75 }
-const STEPS: Record<Person, number> = { vikas: 7500, varsha: 9500 }
+const WATER_L: Record<Person, number> = { vikas: 3.5 }
+const STEPS: Record<Person, number> = { vikas: 7500 }
 export const GLASS = 0.25
 export const dayIndex = (wd: Weekday) => WEEKDAYS.indexOf(wd)
 
@@ -239,7 +239,7 @@ export function Today() {
           <div className="flex-1 min-w-0">
             <div className="text-[12px] uppercase tracking-widest text-mute font-semibold">Every day</div>
             <div className="display text-[20px] font-semibold leading-tight">Core &amp; Abs</div>
-            <div className="text-[13px] text-mute">5 moves · about 15 min · separate from your lifting</div>
+            <div className="text-[13px] text-mute">{coreFor(Math.ceil(Math.max(1, pos.weekIndex) / 4), pos.date).focus} · 5 moves · about 15 min</div>
           </div>
           {coreDone ? <Chip tone="ok"><Check size={13} /> Done</Chip>
             : <Btn disabled={!!active && !coreActive} onClick={() => (coreActive ? open({ type: 'session' }) : startCore(person, pos))}><Play size={18} /> {coreActive ? 'Resume' : 'Start'}</Btn>}
@@ -298,7 +298,6 @@ export function Today() {
       {backupDue && <motion.div variants={item}><Card className="mt-3"><div className="text-[14px]"><span className="font-semibold">Back up your logs.</span> iPhones can clear app storage. A weekly backup takes ten seconds.</div>
         <div className="flex gap-2 mt-3"><Btn className="flex-1" onClick={() => void downloadBackup()}>Back up now</Btn><Btn kind="soft" onClick={() => set((s) => { s.flags.backupNudge = Date.now() })}>Later</Btn></div></Card></motion.div>}
 
-      <Section title="Together"><Together /></Section>
 
       <SessionEditor id={editId} onClose={() => setEditId(null)} />
       <RoutineSheet open={!!routine} initial={lastRoutine.current} dayKind={res?.def.kind ?? 'full'} onClose={() => setRoutine(null)} />
@@ -359,43 +358,3 @@ export function Today() {
   )
 }
 
-function Together() {
-  const me = usePerson()
-  const pos = usePosition()
-  const profiles = useStore((s) => s.profiles)
-  const actives = useStore((s) => s.active)
-  const avatars = useStore((s) => s.avatars)
-  const { setPerson, open } = useStore.getState()
-  const todays = useLive(async () => (await db.sessions.where('date').equals(pos.date).toArray()).filter((s) => s.key !== 'core'), [pos.date], [])
-  const weekStart = addDays(pos.date, -WEEKDAYS.indexOf(pos.weekday))
-  const weekSessions = useLive(async () => (await db.sessions.where('date').between(weekStart, pos.date, true, true).toArray()).filter((s) => s.key !== 'core'), [weekStart, pos.date], [])
-  const bothDays = (() => {
-    const by: Record<string, Set<string>> = {}
-    for (const x of weekSessions) if (x.finishedAt) (by[x.date] ??= new Set()).add(x.person)
-    return Object.values(by).filter((set) => set.size >= PEOPLE.length).length
-  })()
-  return (
-    <div>
-      {bothDays > 0 && <div className="mb-2" data-testid="both-trained"><Chip tone="ok"><Dumbbell size={13} /> Both trained {bothDays === 1 ? 'together on 1 day' : `on ${bothDays} days`} this week</Chip></div>}
-      <div className="grid grid-cols-2 gap-2">
-        {PEOPLE.map((p) => {
-          const pl = profiles[p].onboarded ? todayPlan(p, pos, profiles[p]) : null
-          const title = !pl ? 'Not set up yet' : pl.kind === 'day' || pl.kind === 'day0' ? pl.res.def.title : pl.kind === 'before' ? 'Starting soon' : 'Rest'
-          const done = todays.some((s) => s.person === p && s.finishedAt)
-          const status = done ? 'Done ✓' : actives[p] ? 'In progress' : pl && (pl.kind === 'day' || pl.kind === 'day0') && pl.res.def.kind !== 'rest' ? 'Not yet' : '—'
-          return (
-            <button key={p} type="button" onClick={() => (profiles[p].onboarded ? setPerson(p) : open({ type: 'profile', person: p }))} className={cx('card p-3 text-left', p === me && 'border-a1/50')}
-              style={{ ['--a1c' as string]: p === 'vikas' ? '#4c8dff' : '#ff6b9a', ['--a2c' as string]: p === 'vikas' ? '#22d3ee' : '#c77dff' }}>
-              <div className="flex items-center gap-2">
-                <span className="w-9 h-9 rounded-xl accent-grad grid place-items-center overflow-hidden text-[#08080c] display font-bold">{avatars[p] ? <img src={avatars[p]} alt="" className="w-full h-full object-cover" /> : NAME[p][0]}</span>
-                <span className="font-semibold">{NAME[p]}</span>
-              </div>
-              <div className="text-[13px] mt-2 truncate">{title}</div>
-              <div className={cx('text-[12px]', done ? 'text-ok' : 'text-mute')}>{status}</div>
-            </button>)
-        })}
-      </div>
-      <p className="text-[12px] text-mute mt-2 px-1">Both phones read the same shared data, so this is live for {NAME[otherPerson(me)]} too. Tap a card to view that person.</p>
-    </div>
-  )
-}

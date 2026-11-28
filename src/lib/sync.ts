@@ -117,6 +117,7 @@ export async function call<T>(api: string, path: string, init: RequestInit & { t
 }
 
 /* ------------------------------ applying pulls ------------------------------ */
+const isVarsha = (id: string) => id === 'varsha' || id.startsWith('varsha|') || id.endsWith(':varsha')
 interface Change { kind: string; id: string; data: unknown; updatedAt: number; deleted: boolean }
 
 async function applyRemote(changes: Change[]) {
@@ -125,6 +126,7 @@ async function applyRemote(changes: Change[]) {
   const metaOut: SyncMeta[] = []
   const storePatches: ((s: ReturnType<typeof useStore.getState>) => void)[] = []
   for (const c of changes) {
+    if (isVarsha(c.id)) continue   // Varsha no longer uses the app: never bring her rows back from the server
     const key = keyOf(c.kind, c.id)
     const m = metas.get(key)
     const hash = c.deleted ? 'DEL' : hashOf(c.data)

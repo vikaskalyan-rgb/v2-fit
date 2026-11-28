@@ -10,33 +10,26 @@ import { Btn, Segmented, Sheet, cx } from './ui'
 export type Routine = 'warm' | 'cool'
 
 /** Warm-up and cool-down on their own, any time: before you start, after you finish, or on a rest day. */
-export function RoutineSheet({ open, initial, dayKind, onClose }: { open: boolean; initial: Routine; dayKind: string; onClose: () => void }) {
+export function RoutineSheet({ open, initial, onClose }: { open: boolean; initial: Routine; dayKind?: string; onClose: () => void }) {
   const [tab, setTab] = useState<Routine>(initial)
   useEffect(() => { if (open) setTab(initial) }, [open, initial])
   return (
     <Sheet open={open} onClose={onClose} title="Warm-up & cool-down" full>
       <div className="mb-3"><Segmented id="routine" value={tab} onChange={setTab} options={[{ value: 'warm', label: 'Warm-up' }, { value: 'cool', label: 'Cool-down' }]} /></div>
-      {tab === 'warm' ? <Warm dayKind={dayKind} /> : <Cool />}
+      {tab === 'warm' ? <Warm /> : <Cool />}
     </Sheet>
   )
 }
 
-function Warm({ dayKind }: { dayKind: string }) {
-  const sounds = useStore((s) => s.settings.sounds)
+function Warm() {
   const person = usePerson()
-  const cd = useCountdown(300, sounds)
   const [ticked, setTicked] = useState<Record<number, boolean>>({})
-  const drills = dayKind === 'lower' ? WARMUP.lower : dayKind === 'upper' ? WARMUP.upper : [...WARMUP.upper, ...WARMUP.lower]
+  const left = WARMUP.routine.length - Object.values(ticked).filter(Boolean).length
   return (
     <div data-testid="warm-routine">
-      <div className="card p-5 text-center">
-        <RoutineImage id={ROUTINE_ID[WARMUP.general]} person={person} className="aspect-video w-full mb-3" />
-        <div className="text-[13px] text-mute">{WARMUP.general}</div>
-        <div className="display text-[56px] font-semibold num leading-none mt-2">{mmss(cd.left)}</div>
-        <div className="flex justify-center mt-3"><Btn onClick={cd.toggle}>{cd.running ? <><Pause size={18} /> Pause</> : cd.done ? <><Check size={18} /> Done</> : <><Play size={18} /> Start 5 min</>}</Btn></div>
-      </div>
-      <h3 className="display font-semibold mt-5 mb-2">Then</h3>
-      <div className="space-y-2">{drills.map((d, i) => (
+      <div className="card p-4"><div className="display text-[20px] font-semibold">Daily warm-up</div>
+        <div className="text-[13px] text-mute mt-0.5">{left === 0 ? 'All done. Start lifting.' : `${WARMUP.routine.length} moves · about 6 min · ${left} to go`}</div></div>
+      <div className="space-y-2 mt-3">{WARMUP.routine.map((d, i) => (
         <button key={d} type="button" aria-pressed={!!ticked[i]} onClick={() => setTicked((t) => ({ ...t, [i]: !t[i] }))} className="w-full min-h-[52px] flex items-center gap-3 text-left px-3 rounded-2xl bg-s2 border border-line/60">
           <span className={cx('w-7 h-7 rounded-full grid place-items-center border shrink-0', ticked[i] ? 'accent-grad border-transparent text-[#08080c]' : 'border-line')}>{ticked[i] && <Check size={16} />}</span>
           <RoutineImage id={ROUTINE_ID[d]} person={person} className="w-16 h-16" />

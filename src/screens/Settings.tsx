@@ -1,3 +1,4 @@
+import { setSplit } from '../lib/content'
 import { useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 import { ArrowLeft, CalendarPlus, Download, HardDriveDownload, Info, Pencil, Smartphone, Trash2, Upload } from 'lucide-react'
@@ -72,12 +73,6 @@ export function Settings() {
         <div className="px-4 pb-2"><Segmented id="set-tab" value={tab} onChange={setTab} options={[{ value: 'you', label: 'You' }, { value: 'plan', label: 'Plan' }, { value: 'data', label: 'Data' }]} /></div>
         <div className="flex-1 overflow-y-auto px-4 pb-10 no-scrollbar">
           {tab === 'you' && <>
-          <Section title="This phone" className="!mt-2">
-            <Card>
-              <Row label="Whose phone is this?" sub="The app opens on this person and warns when you’re viewing the other."><Segmented id="set-me" small value={s.me ?? 'none'} onChange={(v) => s.set((x) => { x.me = v === 'none' ? null : v })} options={[{ value: 'vikas', label: 'Vikas' }, { value: 'varsha', label: 'Varsha' }]} /></Row>
-              <Row label="Hide my weight from the other phone" sub="Hides your kg and weight chart when the other person views you. A courtesy, not a lock: both phones share the same data."><Toggle label="Hide my weight" on={!!s.profiles[s.me ?? person].hideWeight} onChange={(v) => s.set((x) => { x.profiles[x.me ?? person].hideWeight = v })} /></Row>
-            </Card>
-          </Section>
           <Section title="Reminders">
             <Card>
               <Row label="Meal, water and gym reminders" sub={remindersSupported() ? 'Pushed from the server to this phone for whoever owns it. Needs the app installed to your Home Screen on iPhone.' : 'Not available in this browser. On iPhone, add the app to your Home Screen first.'}><Toggle label="Reminders" on={rem} onChange={(v) => { if (!remBusy) void toggleRem(v) }} /></Row>
@@ -93,6 +88,7 @@ export function Settings() {
               <Row label="Diet" sub="Veg-only removes egg meals"><Segmented id="set-veg" small value={p.veg ? 'veg' : 'egg'} onChange={(v) => s.set((x) => { x.profiles[person].veg = v === 'veg' })} options={[{ value: 'egg', label: 'Eggetarian' }, { value: 'veg', label: 'Veg' }]} /></Row>
               <Row label="Weekly day off" sub="Sessions re-flow around it (Lower B and Active recovery move one day later). Skipping a day pushes the rest of the week later."><select aria-label="Weekly day off" data-testid="off-day" value={offDayOf(person, p) ?? 'none'} onChange={(e) => { const v = e.target.value as Weekday | 'none'; s.set((x) => { x.profiles[person].offDay = v }); void syncReminders().catch(() => undefined); s.say(v === 'none' ? 'No fixed day off' : `${WD_LABEL[v]} is your day off`) }}
                 className="bg-s2 border border-line/60 rounded-xl px-3 min-h-[44px] text-[15px]"><option value="none">None</option>{WEEKDAYS.map((d) => <option key={d} value={d}>{WD_LABEL[d]}</option>)}</select></Row>
+              <Row label="Training split" sub="Hybrid trains each muscle twice a week (Upper/Lower, Push/Pull). Body-part gives chest, back, legs, shoulders, biceps and triceps their own day, once a week. Switching resets any edits you made to the plan."><Segmented id="set-split" small value={p.split ?? 'hybrid'} onChange={(v) => setSplit(person, v as 'hybrid' | 'bodypart')} options={[{ value: 'hybrid', label: 'Hybrid' }, { value: 'bodypart', label: 'Body-part' }]} /></Row>
               <Row label="Daily Core & Abs session" sub="A separate 5-move session every day, apart from your lifting."><Toggle label="Daily Core and Abs" on={coreOn(person, p)} onChange={(v) => s.set((x) => { x.profiles[person].dailyCore = v })} /></Row>
               <Row label="Daily cardio target" sub="Minutes a day. Shows a progress ring on Today."><select aria-label="Daily cardio minutes" data-testid="cardio-daily" value={cardioTarget(person, p)} onChange={(e) => s.set((x) => { x.profiles[person].cardioDaily = Number(e.target.value) })}
                 className="bg-s2 border border-line/60 rounded-xl px-3 min-h-[44px] text-[15px]">{[0, 15, 20, 30, 40, 45, 60].map((m) => <option key={m} value={m}>{m === 0 ? 'Off' : `${m} min`}</option>)}</select></Row>

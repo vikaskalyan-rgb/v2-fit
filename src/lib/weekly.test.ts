@@ -34,7 +34,6 @@ describe('weeklyReview focus', () => {
   it('is goal aware about calories', () => {
     const s = Array.from({ length: 7 }, (_, i) => day(i, 2300, 130))
     expect(weeklyReview('vikas', s, sum({ avgEaten: 2300 }), t, [], []).focus).toMatch(/under target/)
-    expect(weeklyReview('varsha', s, sum({ avgEaten: 2000 }), { kcal: 1600, protein: 100 }, [], []).focus).toMatch(/over target/)
   })
   it('says well done when everything is on track', () => {
     const s = Array.from({ length: 7 }, (_, i) => day(i, 2800, 130))

@@ -42,6 +42,15 @@ class V2DB extends Dexie {
 }
 export const db = new V2DB()
 
+/** Varsha no longer uses the app: delete every local row of hers (and the sync bookkeeping for them). */
+export async function purgeVarsha() {
+  const gone = (id: string) => id === 'varsha' || id.startsWith('varsha|') || id.endsWith(':varsha')
+  await db.transaction('rw', [db.sessions, db.weights, db.measures, db.photos, db.days, db.syncmeta], async () => {
+    for (const t of [db.sessions, db.weights, db.measures, db.photos, db.days] as Table<{ person: string }, string>[]) await t.where('person').equals('varsha').delete()
+    await db.syncmeta.filter((m) => gone(m.id)).delete()
+  })
+}
+
 export function useLive<T>(q: () => Promise<T> | T, deps: unknown[], init: T): T {
   const [v, setV] = useState<T>(init)
   useEffect(() => {

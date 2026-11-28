@@ -5,11 +5,10 @@ const MON = '2026-11-16'   // a Monday
 const sess = (p: ReturnType<typeof weekPlan>) => p.slots.map((s) => (s.off ? 'OFF' : s.session))
 
 describe('weekly day off', () => {
-  it('defaults: Vikas Friday off, Varsha none, explicit values win', () => {
+  it('defaults: Vikas Friday off, explicit values win', () => {
     expect(offDayOf('vikas')).toBe('fri')
-    expect(offDayOf('varsha')).toBeNull()
     expect(offDayOf('vikas', { offDay: 'none' })).toBeNull()
-    expect(offDayOf('varsha', { offDay: 'wed' })).toBe('wed')
+    expect(offDayOf('vikas', { offDay: 'wed' })).toBe('wed')
   })
   it('Friday off: Lower B to Saturday, Active to Sunday', () => {
     expect(sess(weekPlan('vikas', MON, 'fri'))).toEqual(['mon', 'tue', 'wed', 'thu', 'OFF', 'fri', 'sat'])
@@ -52,11 +51,6 @@ describe('skipping a day', () => {
   })
   it('without a day off Sunday rest absorbs the shift', () => {
     expect(sess(weekPlan('vikas', MON, null, { [MON]: {} }))).toEqual(['mon', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'])
-  })
-  it('works for Varsha too (own sessions)', () => {
-    const p = weekPlan('varsha', MON, 'fri', { [MON]: { useOff: true } })
-    expect(p.slots[1].session).toBe('mon')
-    expect(p.slots[5].session).toBe('fri')
   })
 })
 

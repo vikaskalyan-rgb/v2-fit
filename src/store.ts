@@ -65,21 +65,33 @@ interface State {
   say: (m: string) => void
 }
 
+/** Varsha no longer uses the app: drop everything of hers from the saved state on this phone. */
+export function stripVarsha<T extends object>(saved: T): T {
+  const p = structuredClone(saved) as Record<string, any>   // eslint-disable-line @typescript-eslint/no-explicit-any
+  for (const k of ['profiles', 'badges', 'active', 'avatars']) if (p[k]) delete p[k].varsha
+  if (p.flags?.reviewDone) delete p.flags.reviewDone.varsha
+  if (p.content) { delete p.content.programs?.varsha; delete p.content.meals?.varsha }
+  if (p.contentAt) for (const k of Object.keys(p.contentAt)) if (k.endsWith(':varsha')) delete p.contentAt[k]
+  if (p.person === 'varsha') p.person = 'vikas'
+  p.me = 'vikas'
+  return p as T
+}
+
 export const useStore = create<State>()(
   persist(
     (set, get) => ({
       person: null,
-      me: null,
-      profiles: { vikas: blank('male'), varsha: blank('female') },
+      me: 'vikas',
+      profiles: { vikas: blank('male') },
       avatars: {},
       settings: { programStart: DEFAULT_START, mergeDay0: false, theme: 'dark', sounds: true, creatine: true },
-      flags: { disclaimer: false, install: false, rir: false, backupNudge: 0, lastBackup: 0, reviewDone: { vikas: 1, varsha: 1 }, phase: 'bulk' },
-      badges: { vikas: {}, varsha: {} },
+      flags: { disclaimer: false, install: false, rir: false, backupNudge: 0, lastBackup: 0, reviewDone: { vikas: 1 }, phase: 'bulk' },
+      badges: { vikas: {} },
       grocery: {},
       content: { programs: {}, meals: {} },
       contentRev: 0,
       contentAt: {},
-      active: { vikas: null, varsha: null },
+      active: { vikas: null },
       quick: null,
       tab: 'today',
       overlay: null,
@@ -109,7 +121,7 @@ export const useStore = create<State>()(
       version: 1,
       partialize: (s) => ({ person: s.person, me: s.me, profiles: s.profiles, avatars: s.avatars, settings: s.settings, flags: s.flags, badges: s.badges, grocery: s.grocery, content: s.content, contentAt: s.contentAt, active: s.active, quick: s.quick, overlay: s.overlay?.type === 'session' ? s.overlay : null }) as unknown as State,
       migrate: (persisted) => persisted as State,
-      merge: (persisted, current) => ({ ...current, ...(persisted as object), content: { programs: {}, meals: {}, ...((persisted as Partial<State>)?.content ?? {}) }, contentAt: (persisted as Partial<State>)?.contentAt ?? {} }),
+      merge: (persisted, current) => ({ ...current, ...stripVarsha(persisted as object), content: { programs: {}, meals: {}, ...((persisted as Partial<State>)?.content ?? {}) }, contentAt: (persisted as Partial<State>)?.contentAt ?? {} }),
     },
   ),
 )

@@ -1,12 +1,17 @@
 import type { Block, Lift, Person, ProgramDef, SessionDef, Step, WeekMod, Weekday, MuscleId } from '../types'
 import { WEEK_MODS } from '../data/common'
 import { vikasProgram } from '../data/program.vikas'
-import { varshaProgram } from '../data/program.varsha'
+import { bodypartProgram } from '../data/program.bodypart'
 import { EX } from '../data/exercises'
-import { CORE_KEY, CORE_MINUTES, CORE_TITLE, coreBlocks } from '../data/core'
+import { CORE_KEY, CORE_MINUTES, CORE_TITLE, coreFor } from '../data/core'
 
 /** The coach's plan, never mutated. */
-export const DEFAULT_PROGRAMS: Record<Person, ProgramDef> = { vikas: vikasProgram, varsha: varshaProgram }
+export const DEFAULT_PROGRAMS: Record<Person, ProgramDef> = { vikas: vikasProgram }
+/** The one-muscle-per-day alternative, chosen in Settings. */
+export const BODYPART_PROGRAMS: Record<Person, ProgramDef> = { vikas: bodypartProgram }
+export type Split = 'hybrid' | 'bodypart'
+/** The coach's plan for the chosen split. */
+export const basePlan = (person: Person, split?: Split): ProgramDef => (split === 'bodypart' ? BODYPART_PROGRAMS[person] : DEFAULT_PROGRAMS[person])
 /** The plan in use — the coach's plan, or your edited copy (see lib/content.ts). */
 export const PROGRAMS: Record<Person, ProgramDef> = { ...DEFAULT_PROGRAMS }
 
@@ -90,11 +95,12 @@ export function resolveSession(person: Person, weekIndex: number, weekday: Weekd
   return { def: { ...def, blocks }, steps: toSteps(blocks, mod, weekInMonth, flags), mod, month, weekInMonth }
 }
 
-export function resolveCore(weekIndex: number): Resolved {
+export function resolveCore(weekIndex: number, date: string): Resolved {
   const month = Math.ceil(weekIndex / 4)
   const weekInMonth = ((weekIndex - 1) % 4) + 1
-  const blocks = coreBlocks(month)
-  const def: SessionDef = { key: CORE_KEY, title: CORE_TITLE, subtitle: 'Daily, separate from your lifting', minutes: CORE_MINUTES, kind: 'core', blocks }
+  const tpl = coreFor(month, date)
+  const blocks = tpl.blocks
+  const def: SessionDef = { key: CORE_KEY, title: CORE_TITLE, subtitle: tpl.focus, minutes: CORE_MINUTES, kind: 'core', blocks }
   return { def, steps: toSteps(blocks, null, weekInMonth), mod: { name: 'Build', rir: '1–2', hint: 'Slow and controlled. Exhale as you curl. Stop a rep or two before form breaks.' }, month, weekInMonth }
 }
 

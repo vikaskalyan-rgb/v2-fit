@@ -49,7 +49,7 @@ test('push: a dead subscription is dropped, test endpoint works, unsubscribe rem
     assert.equal((await s.call('POST', '/api/push/test', { token: a })).status, 404)
     await s.call('PUT', '/api/push/subscription', { token: a, body: { subscription: SUB('ok'), person: 'vikas', items: [] } })
     assert.equal((await s.call('POST', '/api/push/test', { token: a })).status, 200)
-    await s.call('PUT', '/api/push/subscription', { token: b, body: { subscription: SUB('gone'), person: 'varsha', items: [] } })
+    await s.call('PUT', '/api/push/subscription', { token: b, body: { subscription: SUB('gone'), person: 'vikas', items: [] } })
     assert.equal((await s.call('POST', '/api/push/test', { token: b })).status, 502)
     assert.equal((await s.db.query('select count(*)::int n from push_subs')).rows[0].n, 1)
     await s.call('DELETE', '/api/push/subscription', { token: a })

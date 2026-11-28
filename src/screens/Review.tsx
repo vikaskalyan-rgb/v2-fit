@@ -49,7 +49,7 @@ export function Review() {
           <div className="flex items-center gap-2 accent-text mt-2"><Sparkles size={18} /><span className="text-[13px] uppercase tracking-widest font-semibold">12 weeks</span></div>
           <h2 className="display text-[30px] leading-tight font-semibold">Look how far you’ve come, {NAME[person]}.</h2>
           <div className="grid grid-cols-2 gap-2 mt-4">
-            {[['Sessions', `${mine.length} / 60`], [person === 'varsha' ? 'Shoulder : hip' : '7-day avg weight', person === 'varsha' ? (ratio(m1)?.toFixed(2) ?? '—') : fmt(dW, 'kg')], ['Waist', fmt(waist, 'cm')], [person === 'varsha' ? 'Shoulders' : 'Chest', fmt(delta(person === 'varsha' ? 'shoulders' : 'chest'), 'cm')]].map(([l, v]) => (
+            {[['Sessions', `${mine.length} / 60`], ['7-day avg weight', fmt(dW, 'kg')], ['Waist', fmt(waist, 'cm')], ['Chest', fmt(delta('chest'), 'cm')]].map(([l, v]) => (
               <Card key={l} className="!p-3"><div className="text-[12px] uppercase tracking-widest text-mute font-semibold">{l}</div><div className="display text-[24px] font-semibold num accent-grad-text">{v}</div></Card>))}
           </div>
           <Section title="Priority lifts">

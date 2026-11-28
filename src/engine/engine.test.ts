@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { addDays, dateOf, istDate, position, programEnd, week1Start, weekdayOf } from './calendar'
 import { suggest, rampSets, isPR } from './progression'
-import { autoAdjust, bmr, carbLabel, mealTimes, scaleDay, targets, VARSHA_FLOOR, weeklyTrend } from './nutrition'
+import { autoAdjust, bmr, carbLabel, mealTimes, scaleDay, targets, weeklyTrend } from './nutrition'
 import { PLANS, dayMenu, enforceWheyCap, optionById, slotSequence, swapOptions, wheyScoops } from './rotation'
 import { groceryList } from './grocery'
 import { modSets, resolveDay0, resolveSession, weekMod } from './program'
@@ -56,15 +56,11 @@ describe('program', () => {
     expect(modSets(3, true, weekMod(1, 3))).toBe(4)
     expect(modSets(3, false, weekMod(1, 4))).toBe(3)
   })
-  it('Mon 16 Nov: Vikas Upper A / Varsha Upper A at Learn values', () => {
+  it('Mon 16 Nov: Vikas Upper A at Learn values', () => {
     const v = resolveSession('vikas', 1, 'mon')
     expect(v.def.title).toBe('Upper A'); expect(v.mod.name).toBe('Learn')
     expect(v.steps[0]).toMatchObject({ ex: 'bb-bench-press', sets: 2, reps: [6, 8] })
     expect(v.steps.find((s) => s.ex === 'cable-triceps-pushdown')!.sets).toBe(2)
-    const r = resolveSession('varsha', 1, 'mon')
-    expect(r.def.title).toBe('Upper A')
-    expect(r.steps[0]).toMatchObject({ ex: 'lat-pulldown', sets: 2 })
-    expect(r.steps.filter((s) => s.group === 'A').map((s) => s.label)).toEqual(['A1', 'A2'])
   })
   it('Vikas squat is gated behind trainer approval; month swaps apply', () => {
     expect(resolveSession('vikas', 1, 'tue').steps[0].ex).toBe('goblet-squat')
@@ -76,18 +72,11 @@ describe('program', () => {
     expect(m3[1]).toMatchObject({ ex: 'back-squat', sets: 5, reps: [5, 6] })
     expect(m3.find((s) => s.ex === 'bb-romanian-deadlift')).toMatchObject({ sets: 3, reps: [8, 10] })
   })
-  it('Varsha interval rounds and Zone-2 minutes follow the week', () => {
-    const iv = (w: number) => resolveSession('varsha', w, 'fri').steps.find((s) => s.intervals)!.intervals!.rounds
-    expect([iv(1), iv(2), iv(3), iv(4)]).toEqual([5, 6, 8, 8])
-    expect(resolveSession('varsha', 3, 'wed').steps[0].minutes).toBe(34)
-    expect(resolveSession('varsha', 9, 'wed').steps[0].minutes).toBe(40)
-    expect(resolveSession('varsha', 9, 'fri').steps[0].rounds).toBe(4)
-  })
   it('every programmed exercise exists in the library', () => {
-    for (const person of ['vikas', 'varsha'] as const)
+    for (const person of ['vikas'] as const)
       for (let w = 1; w <= 12; w++) for (const d of ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const)
         for (const s of resolveSession(person, w, d, { squatApproved: w > 6 }).steps) if (s.kind !== 'mobility') expect(EX[s.ex], s.ex).toBeTruthy()
-    for (const s of [...resolveDay0('vikas').steps, ...resolveDay0('varsha').steps]) expect(EX[s.ex]).toBeTruthy()
+    for (const s of resolveDay0('vikas').steps) expect(EX[s.ex]).toBeTruthy()
     Object.values(EX).forEach((e) => e.alternatives.forEach((a) => expect(EX[a], `${e.id} → ${a}`).toBeTruthy()))
   })
 })
@@ -137,24 +126,11 @@ describe('nutrition', () => {
     expect(v.fat).toBe(Math.round((v.kcal * 0.25) / 9))
     const f = prof({ sex: 'female', weightKg: 65, heightCm: 160, age: 27 })
     expect(bmr(f)).toBeCloseTo(1354)
-    expect(targets('varsha', f).kcal).toBe(Math.round(1354 * 1.55 - 450))
-  })
-  it('Varsha never goes below the 1,350 kcal floor', () => {
-    const small = prof({ sex: 'female', weightKg: 48, heightCm: 150, age: 40 })
-    const t = targets('varsha', small)
-    expect(t.kcal).toBe(VARSHA_FLOOR); expect(t.floored).toBe(true)
-    expect(targets('varsha', prof({ sex: 'female', weightKg: 65, heightCm: 160, age: 27, kcalAdjust: -900 })).kcal).toBe(VARSHA_FLOOR)
   })
   it('auto-adjust rules', () => {
     expect(autoAdjust('vikas', 0.1, 2900).delta).toBe(150)
     expect(autoAdjust('vikas', 0.6, 2900).delta).toBe(-150)
     expect(autoAdjust('vikas', 0.3, 2900).delta).toBe(0)
-    expect(autoAdjust('varsha', -0.1, 1650, 0.9).delta).toBe(-100)
-    expect(autoAdjust('varsha', -0.1, 1650, 0.5).delta).toBe(0)
-    expect(autoAdjust('varsha', -0.1, 1400, 0.9).delta).toBe(-50)
-    expect(autoAdjust('varsha', -0.1, 1350, 0.9).delta).toBe(0)
-    expect(autoAdjust('varsha', -0.8, 1650).delta).toBe(100)
-    expect(autoAdjust('varsha', -0.4, 1650).delta).toBe(0)
   })
   it('trend needs enough data', () => {
     expect(weeklyTrend([{ date: '2026-11-20', kg: 75 }], '2026-11-30')).toBeNull()
@@ -187,10 +163,9 @@ describe('nutrition', () => {
 describe('rotation', () => {
   it('is deterministic', () => {
     expect(dayMenu('vikas', 2, 3)).toEqual(dayMenu('vikas', 2, 3))
-    expect(dayMenu('vikas', 1, 0)).not.toEqual(dayMenu('varsha', 1, 0))
   })
   it('never repeats lunch or dinner on consecutive days (incl. across weeks and the 4-week wrap)', () => {
-    for (const person of ['vikas', 'varsha'] as const) for (const veg of [false, true]) for (const slot of ['lunch', 'dinner'] as const) {
+    for (const person of ['vikas'] as const) for (const veg of [false, true]) for (const slot of ['lunch', 'dinner'] as const) {
       const days = [...Array(29)].map((_, d) => dayMenu(person, (Math.floor(d / 7) % 4) + 1, d % 7, veg)[slot])
       for (let i = 1; i < days.length; i++) expect(days[i], `${person} ${slot} day ${i}`).not.toBe(days[i - 1])
     }
@@ -211,7 +186,7 @@ describe('rotation', () => {
     }
   })
   it('whey cap: never more than 2 scoops a day', () => {
-    for (const person of ['vikas', 'varsha'] as const) for (let d = 0; d < 28; d++)
+    for (const person of ['vikas'] as const) for (let d = 0; d < 28; d++)
       expect(wheyScoops(dayMenu(person, Math.floor(d / 7) + 1, d % 7), PLANS[person])).toBeLessThanOrEqual(2)
     const plan: MealPlan = { tips: [], slots: (['breakfast', 'mid', 'post', 'bed'] as const).map((id) => ({ id, label: id, options: [
       { id: `${id}-w`, name: 'whey', kcal: 120, protein: 24, whey: 1, g: '' }, { id: `${id}-x`, name: 'other', kcal: 150, protein: 12, g: '' }] })) }
@@ -230,7 +205,7 @@ describe('rotation', () => {
 
 describe('grocery', () => {
   it('builds a combined, aisle-grouped household list', () => {
-    const list = groceryList(1, [{ person: 'vikas', profile: prof({}) }, { person: 'varsha', profile: prof({ sex: 'female', weightKg: 65, heightCm: 160, age: 27 }) }], { creatine: true })
+    const list = groceryList(1, [{ person: 'vikas', profile: prof({}) }], { creatine: true })
     const aisles = list.map((g) => g.aisle)
     expect(aisles).toContain('Dairy'); expect(aisles).toContain('Supplements')
     const eggs = list.find((g) => g.aisle === 'Eggs')!.items[0]

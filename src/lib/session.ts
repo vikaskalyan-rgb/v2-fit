@@ -19,7 +19,7 @@ export function todayPlan(person: Person, pos: Position, profile: Profile): Toda
 }
 
 export function resolveActive(person: Person, a: Active, profile: Profile): Resolved & { steps: Step[] } {
-  const res = a.key === CORE_KEY ? resolveCore(a.weekIndex) : a.isDay0 ? resolveDay0(person) : resolveSession(person, a.weekIndex, a.weekday as Weekday, { squatApproved: profile.squatApproved })
+  const res = a.key === CORE_KEY ? resolveCore(a.weekIndex, a.date) : a.isDay0 ? resolveDay0(person) : resolveSession(person, a.weekIndex, a.weekday as Weekday, { squatApproved: profile.squatApproved })
   return { ...res, steps: res.steps.map((s) => (a.swaps[s.id] ? { ...s, ex: a.swaps[s.id] } : s)) }
 }
 

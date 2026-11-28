@@ -23,7 +23,7 @@ async def main():
         await pg.get_by_text('I understand').click(); await pg.wait_for_timeout(300)
         await pg.get_by_text('Start as Vikas').click(); await pg.get_by_text('Build my plan').click(); await pg.wait_for_timeout(700)
         await pg.get_by_role('button',name='Got it').click(); await pg.wait_for_timeout(600)
-        await pg.get_by_role('button',name='I’m Vikas').click(); await pg.wait_for_timeout(400)
+        await pg.wait_for_timeout(0); await pg.wait_for_timeout(400)
         # swap picker
         await pg.get_by_role('button',name='Diet',exact=True).click(); await pg.wait_for_timeout(700)
         first=pg.get_by_role('button',name=re.compile('^Swap ')).first
@@ -54,7 +54,6 @@ async def main():
         print('seeded', await pg.evaluate(SEED))
         await pg.reload(); await pg.wait_for_timeout(1200)
         await pg.get_by_role('button',name='Today',exact=True).click(); await pg.wait_for_timeout(600)
-        check('both-trained chip', await pg.get_by_test_id('both-trained').count()==1, await pg.get_by_test_id('both-trained').first.inner_text() if await pg.get_by_test_id('both-trained').count() else '')
         await pg.get_by_role('button',name='Progress',exact=True).click(); await pg.wait_for_timeout(700)
         await pg.get_by_role('button',name=re.compile('^Insights')).click(); await pg.wait_for_timeout(1500)
         st=pg.get_by_test_id('stalled')

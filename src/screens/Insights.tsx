@@ -70,8 +70,6 @@ export function Insights() {
   const skipMap = useSkipMap(who)
   const [dlErr, setDlErr] = useState('')
   const a = useStats(who, n)
-  const other = PEOPLE.find((p) => p !== who)!
-  const b = useStats(other, n)
   const profile = s.profiles[who]
   const w7 = useStats(who, 7)
   const pdata = usePersonData(who)
@@ -129,7 +127,7 @@ export function Insights() {
           <button type="button" aria-label="Download as PDF" data-testid="insights-pdf" onClick={() => setDlOpen(true)} className="w-11 h-11 grid place-items-center rounded-full bg-s2 border border-line/60"><Download size={19} /></button>
         </div>
         <div className="px-4 pb-2 flex items-center justify-between gap-2">
-          <Segmented id="ins-who" small value={who} onChange={setWho} options={PEOPLE.map((p) => ({ value: p, label: NAME[p] }))} />
+          <div className="text-[13px] text-mute">{NAME[who]}</div>
           <Segmented id="ins-range" small value={range} onChange={setRange} options={[{ value: '7', label: '7d' }, { value: '30', label: '30d' }, { value: '90', label: '90d' }]} />
         </div>
         <div className="flex-1 overflow-y-auto px-4 pb-10 no-scrollbar" id="insights-scroll">
@@ -203,18 +201,6 @@ export function Insights() {
                 </Card>
               </Section>
 
-              {b && (
-                <Section title="Side by side">
-                  <Card>
-                    <table className="w-full text-[14px]" data-testid="compare">
-                      <thead><tr className="text-mute text-[12px] uppercase tracking-widest"><th className="text-left font-semibold pb-2"> </th><th className="text-right font-semibold pb-2">{NAME[who]}</th><th className="text-right font-semibold pb-2">{NAME[other]}</th></tr></thead>
-                      <tbody className="num">
-                        {rows(a.sum, b.sum).map(([l, x, y]) => <tr key={l} className="border-t border-line/50"><td className="py-2 text-mute">{l}</td><td className="py-2 text-right font-semibold">{x}</td><td className="py-2 text-right font-semibold">{y}</td></tr>)}
-                      </tbody>
-                    </table>
-                  </Card>
-                </Section>
-              )}
             </>
           )}
         </div>
