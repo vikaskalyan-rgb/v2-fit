@@ -82,6 +82,8 @@ export function Today() {
   const coreLog = useLive(() => db.sessions.get(`${person}|${pos.date}|core`), [person, pos.date], undefined)
   const coreDone = !!coreLog?.finishedAt
   const coreActive = active?.key === 'core'
+  /** The workout in progress. An unfinished Core & Abs session lives in its own small card and never takes the top slot. */
+  const mainActive = active && !coreActive ? active : null
   const showCore = coreOn(person, profile) && (pos.phase === 'program' || pos.phase === 'day0')
   const cTarget = cardioTarget(person, profile)
   const cardioSec = cardioTotals(sessions ?? [], [day], pos.date, pos.date).seconds
@@ -170,11 +172,11 @@ export function Today() {
 
       {/* Hero workout */}
       <motion.div variants={item} className="mt-4">
-        {sessions === undefined ? <div className="skeleton h-56" /> : active ? (
+        {sessions === undefined ? <div className="skeleton h-56" /> : mainActive ? (
           <Card className="accent-ring" onClick={() => open({ type: 'session' })}>
             <div className="text-[12px] uppercase tracking-widest accent-text font-semibold">In progress</div>
-            <div className="display text-[26px] font-semibold mt-1">{active.title}</div>
-            <div className="text-[14px] text-mute">Started {new Date(active.startedAt).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })} · your sets are saved as you go</div>
+            <div className="display text-[26px] font-semibold mt-1">{mainActive.title}</div>
+            <div className="text-[14px] text-mute">Started {new Date(mainActive.startedAt).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })} · your sets are saved as you go</div>
             <Btn className="w-full mt-4"><Play size={18} /> Resume session</Btn>
           </Card>
         ) : plan.kind === 'before' || plan.kind === 'gap' ? (
@@ -214,10 +216,11 @@ export function Today() {
               <div className="relative flex gap-2 mt-4">
                 {thisDone
                   ? <div className="flex-1 min-h-[48px] rounded-2xl bg-ok/15 text-ok border border-ok/30 font-semibold grid place-items-center"><span className="inline-flex items-center gap-2"><Check size={18} /> Logged{doneToday?.volume ? ` · ${doneToday.volume.toLocaleString('en-IN')} kg` : ''}</span></div>
-                  : <Btn className="flex-1" onClick={() => begin(epos.weekday, plan.kind === 'day0')}><Play size={18} /> Start</Btn>}
+                  : <Btn className="flex-1" disabled={coreActive} onClick={() => begin(epos.weekday, plan.kind === 'day0')}><Play size={18} /> Start</Btn>}
                 {thisDone && doneToday && <Btn kind="soft" label="Edit this workout" onClick={() => setEditId(doneToday.id)}><Pencil size={18} /></Btn>}
                 {plan.kind === 'day' && <Btn kind="soft" label="Do a different session" onClick={() => setPick(true)}><Shuffle size={18} /></Btn>}
               </div>
+              {coreActive && !thisDone && <p className="relative text-[12px] text-mute mt-2">Finish or resume your Core &amp; Abs below, then start this workout.</p>}
               <div className="relative flex gap-2 mt-2" data-testid="routine-buttons">
                 <Btn kind="soft" className="flex-1 !min-h-[44px] text-[14px]" onClick={() => setRoutine('warm')}><Flame size={16} /> Warm-up</Btn>
                 <Btn kind="soft" className="flex-1 !min-h-[44px] text-[14px]" onClick={() => setRoutine('cool')}><Wind size={16} /> Cool-down</Btn>
@@ -265,7 +268,7 @@ export function Today() {
           { l: 'Protein', v: proteinEaten / Math.max(1, menu.t.protein), txt: `${Math.round(proteinEaten)} g`, icon: <Utensils size={16} />, on: () => setTab('diet') },
           { l: 'Water', v: (day.water * GLASS) / WATER_L[person], txt: `${(day.water * GLASS).toFixed(2).replace(/\.?0+$/, '')} L`, icon: <Droplets size={16} />, on: () => { void patchDay(person, pos.date, (x) => { x.water += 1 }); say('+1 glass (250 ml)') } },
           { l: 'Steps', v: day.steps / STEPS[person], txt: day.steps ? `${(day.steps / 1000).toFixed(1)}k` : 'Log', icon: <Footprints size={16} />, on: () => setStepsOpen(true) },
-          { l: 'Workout', v: thisDone || doneToday ? 1 : active ? 0.5 : 0, txt: thisDone || doneToday ? 'Done' : active ? 'Going' : skippedToday ? 'Skipped' : slot?.off ? 'Day off' : res && res.def.kind === 'rest' ? 'Rest' : 'Not yet', icon: <Dumbbell size={16} />, on: () => active && open({ type: 'session' }) },
+          { l: 'Workout', v: thisDone || doneToday ? 1 : mainActive ? 0.5 : 0, txt: thisDone || doneToday ? 'Done' : mainActive ? 'Going' : skippedToday ? 'Skipped' : slot?.off ? 'Day off' : res && res.def.kind === 'rest' ? 'Rest' : 'Not yet', icon: <Dumbbell size={16} />, on: () => mainActive && open({ type: 'session' }) },
         ].map((r) => (
           <button key={r.l} type="button" onClick={r.on} aria-label={`${r.l}: ${r.txt}`} className="card p-2.5 flex flex-col items-center gap-1 active:scale-[0.97] transition-transform">
             <Ring value={r.v} size={58} stroke={6}><span className="accent-text">{r.icon}</span></Ring>
