@@ -7,6 +7,8 @@ import { usePosition, useSessions } from '../lib/hooks'
 import { PROGRAMS, muscleSets, resolveDay0, resolveSession, restText, rxText, weekMod } from '../engine/program'
 import { dateOf, fmtDate } from '../engine/calendar'
 import { weekKeys } from '../lib/history'
+import { offDayOf, weekPlan } from '../engine/schedule'
+import { useSkipMap } from '../lib/hooks'
 import { exName } from '../data/exercises'
 import { MUSCLE_INFO } from '../data/common'
 import { BodyMap } from '../components/BodyMap'
@@ -25,7 +27,11 @@ export function Plan() {
   const weekIndex = (month - 1) * 4 + week
   const mod = weekMod(month, week)
   const flags = { squatApproved: profile.squatApproved }
-  const res = wd === 'day0' ? resolveDay0(person) : resolveSession(person, weekIndex, wd, flags)
+  // The real week: the weekly day off and any skipped days move sessions, exactly as Today does.
+  const skipMap = useSkipMap(person)
+  const sched = useMemo(() => weekPlan(person, dateOf(start, pos.cycle, weekIndex, 'mon'), offDayOf(person, profile), skipMap), [person, start, pos.cycle, weekIndex, profile, skipMap])
+  const slotOf = (d: Weekday) => sched.slots[WEEKDAYS.indexOf(d)]
+  const res = wd === 'day0' ? resolveDay0(person) : resolveSession(person, weekIndex, slotOf(wd).session, flags)
   const done = weekKeys(sessions ?? [], pos.cycle, weekIndex)
   const heat = useMemo(() => {
     const tot: Partial<Record<MuscleId, number>> = {}
@@ -58,8 +64,9 @@ export function Plan() {
       <motion.div variants={item} className="mt-3 -mx-4 px-4 flex gap-2 overflow-x-auto no-scrollbar" role="tablist" aria-label="Day">
         {month === 1 && week === 1 && <DayPill active={wd === 'day0'} onClick={() => setWd('day0')} top="Day 0" bottom="Orient." done={(sessions ?? []).some((s) => s.key === 'day0')} />}
         {WEEKDAYS.map((d) => {
-          const def = PROGRAMS[person].days[d]
-          return <DayPill key={d} active={wd === d} onClick={() => setWd(d)} top={WD_LABEL[d]} bottom={fmtDate(dateOf(start, pos.cycle, weekIndex, d), { day: 'numeric', month: 'short' })} done={done.has(d)} dim={def.kind === 'rest'} />
+          const sl = slotOf(d)
+          const def = PROGRAMS[person].days[sl.session]
+          return <DayPill key={d} active={wd === d} onClick={() => setWd(d)} top={WD_LABEL[d]} bottom={fmtDate(dateOf(start, pos.cycle, weekIndex, d), { day: 'numeric', month: 'short' })} done={done.has(sl.session)} dim={def.kind === 'rest' || sl.off}  />
         })}
       </motion.div>
 
@@ -71,7 +78,7 @@ export function Plan() {
           </div>
           {res.def.note && <p className="text-[14px] text-mute mt-2">{res.def.note}</p>}
           <ul className="mt-3 divide-y divide-line/50">{res.steps.map((s, i) => <StepRow key={s.id} s={s} first={i === 0 || res.steps[i - 1].group !== s.group} onOpen={() => s.kind !== 'mobility' && open({ type: 'exercise', id: s.ex })} />)}</ul>
-          {res.steps.length === 0 && <p className="text-[14px] text-mute mt-2">Nothing to lift today.</p>}
+          {res.steps.length === 0 && <p className="text-[14px] text-mute mt-2">{wd !== 'day0' && slotOf(wd).off ? 'Your weekly day off.' : 'Nothing to lift today.'}</p>}
         </Card>
       </motion.div>
 
