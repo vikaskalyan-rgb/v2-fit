@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
-import { AlertTriangle, ArrowRight, CalendarOff, Check, Pencil, Clock, Droplets, Dumbbell, Flame, Footprints, Moon, Play, Timer, Shuffle, Sparkles, Utensils, Wind } from 'lucide-react'
+import { AlertTriangle, ArrowRight, CalendarOff, Check, Pencil, Clock, Droplets, Dumbbell, Flame, Footprints, Moon, Play, Timer, Shuffle, Sparkles, Wind } from 'lucide-react'
 import { useStore, usePerson, useWeightHidden } from '../store'
 import { NAME, PEOPLE, WD_LABEL, WEEKDAYS, type Person, type Weekday } from '../types'
 import { db, dayId, patchDay, setWeight, useLive, type DayRow } from '../db'
@@ -17,12 +17,10 @@ import { exName } from '../data/exercises'
 import { PROGRAMS, resolveSession, sessionMuscles } from '../engine/program'
 import { addDays, fmtDate, greeting, istClock, istLong, istMinutes, week1Start } from '../engine/calendar'
 import { streak, weekKeys } from '../lib/history'
-import { PLANS, dayMenu, optionById } from '../engine/rotation'
-import { fmtMin, mealName, mealTimes, scaleDay, targets, waterTarget } from '../engine/nutrition'
+import { waterTarget } from '../engine/nutrition'
 import { BodyMap } from '../components/BodyMap'
 import { Btn, Card, Chip, Ring, Section, Sheet, Stepper, Ticker, cx, item, stagger } from '../components/ui'
 import { downloadBackup } from '../lib/backup'
-import { extrasOf } from '../lib/insights'
 
 const FULL_DAY: Record<Weekday, string> = { mon: 'Monday', tue: 'Tuesday', wed: 'Wednesday', thu: 'Thursday', fri: 'Friday', sat: 'Saturday', sun: 'Sunday' }
 const WATER_L: Record<Person, number> = { vikas: 3.5 }
@@ -33,21 +31,6 @@ export const dayIndex = (wd: Weekday) => WEEKDAYS.indexOf(wd)
 export function useDay(person: Person, date: string): DayRow {
   return useLive<DayRow>(async () => (await db.days.get(dayId(person, date))) ?? { id: dayId(person, date), person, date, eaten: {}, swaps: {}, water: 0, steps: 0, updatedAt: 0 }, [person, date],
     { id: '', person, date, eaten: {}, swaps: {}, water: 0, steps: 0, updatedAt: 0 })
-}
-
-/** Today's menu for a person with swaps and portions applied. */
-export function useMenu(person: Person, weekInMonth: number, dIdx: number, swaps: Record<string, string>) {
-  const profile = useStore((s) => s.profiles[person])
-  return useMemo(() => {
-    const plan = PLANS[person]
-    const base = dayMenu(person, weekInMonth, dIdx, profile.veg)
-    const picks = { ...base, ...swaps }
-    const chosen = plan.slots.map((s) => ({ slot: s.id, option: optionById(plan, picks[s.id]) ?? optionById(plan, base[s.id])! }))
-    const t = targets(person, profile)
-    const scaled = scaleDay(chosen, t.kcal)
-    const times = mealTimes(plan.slots.map((s) => s.id), profile.gymTime)
-    return { plan, chosen, scaled, times, t, base }
-  }, [person, weekInMonth, dIdx, JSON.stringify(swaps), profile]) // eslint-disable-line
 }
 
 export function Today() {
@@ -103,7 +86,6 @@ export function Today() {
   const muscles = res ? sessionMuscles(res.steps) : null
   const wIdx = pos.phase === 'program' ? pos.weekInMonth : 1
   const dIdx = pos.phase === 'program' ? dayIndex(pos.weekday) : 6
-  const menu = useMenu(person, wIdx, dIdx, day.swaps)
 
   const missed = useMemo(() => {
     if (pos.phase !== 'program' || !sessions || !sched) return null
@@ -117,10 +99,6 @@ export function Today() {
   }, [pos, sessions, person, sched]) // eslint-disable-line
 
   const mins = istMinutes(d)
-  const next = menu.plan.slots.map((s) => ({ s, at: menu.times[s.id] ?? 0 })).filter((x) => !day.eaten[x.s.id]).sort((a, b) => a.at - b.at).find((x) => x.at >= mins - 45)
-  const nextOpt = next ? menu.chosen.find((c) => c.slot === next.s.id)!.option : null
-  const until = next ? Math.round(next.at - mins) : 0
-  const proteinEaten = menu.chosen.reduce((n, c) => n + (day.eaten[c.slot] ? menu.scaled.protein[c.slot] ?? 0 : 0), 0) + extrasOf(day).protein
   const stk = streak(sessions ?? [], pos.date, settings.programStart, skips, gymDayFn(person, offDay, skipMap))
   const positionLabel = pos.phase === 'program' ? `Month ${pos.month} · Week ${pos.weekInMonth} · ${res && 'mod' in res ? res.mod.name : ''} · Day ${pos.dayNumber}${pos.cycle > 1 ? ` · Cycle ${pos.cycle}` : ''}`
     : pos.phase === 'day0' ? 'Day 0 · Orientation' : pos.phase === 'before' ? `Starts ${fmtDate(settings.programStart)}` : 'Week 1 starts tomorrow'
@@ -141,7 +119,6 @@ export function Today() {
   const glassesByNow = Math.round(glassesTarget * Math.min(1, Math.max(0, (mins - 7 * 60) / (21 * 60 - 7 * 60))))
   const nextAction: { title: string; sub: string; cta: string; go: () => void } | null = (() => {
     if (pos.phase === 'before' || active || workoutDue) return null
-    if (next && nextOpt && until <= 20) return { title: `${until <= 0 ? 'Time for' : 'Soon:'} ${next.s.label.toLowerCase()}`, sub: `${mealName(nextOpt, menu.scaled.qty[next.s.id])} · ≈ ${menu.scaled.kcal[next.s.id]} kcal`, cta: 'Ate it', go: () => { void patchDay(person, pos.date, (x) => { x.eaten[next.s.id] = true }); say(`${next.s.label} logged`) } }
     if (glassesByNow - day.water >= 2) return { title: 'Drink some water', sub: `${day.water} of ${glassesTarget} glasses so far. About ${glassesByNow} by now.`, cta: '+1 glass', go: () => { void patchDay(person, pos.date, (x) => { x.water += 1 }); say('+1 glass (250 ml)') } }
     if (!todayW && mins < 12 * 60) return { title: 'Morning weigh-in', sub: 'After the toilet, before food.', cta: 'Weigh in', go: () => document.getElementById('weigh-card')?.scrollIntoView({ behavior: 'smooth', block: 'center' }) }
     if (!day.steps && mins >= 18 * 60) return { title: 'Log today’s steps', sub: 'From the Health app.', cta: 'Add steps', go: () => setStepsOpen(true) }
@@ -205,7 +182,7 @@ export function Today() {
             {!thisDone && skippedToday ? (
               <div className="relative mt-4 rounded-2xl bg-s2 border border-line/60 p-3" data-testid="skipped-card">
                 <div className="flex items-center gap-2 text-[14px] font-semibold"><CalendarOff size={16} /> Not going today · {day.skip?.reason}</div>
-                <p className="text-[13px] text-mute mt-1">Your streak is safe and the gym reminder is paused. Meals and water carry on.</p>
+                <p className="text-[13px] text-mute mt-1">Your streak is safe and the gym reminder is paused. Water and steps carry on.</p>
                 {sched && <p className="text-[12px] text-mute mt-1" data-testid="moved-line">Moved: {describeMoves(person, sched, pos.date)}</p>}
                 <div className="flex gap-2 mt-3">
                   <Btn className="flex-1" onClick={() => { void patchDay(person, pos.date, (x) => { delete x.skip }).then(() => syncReminders().catch(() => undefined)); begin(epos.weekday, plan.kind === 'day0') }}><Play size={18} /> Start anyway</Btn>
@@ -263,9 +240,8 @@ export function Today() {
       </Card></motion.div>}
 
       {/* Rings */}
-      <motion.div variants={item} className="grid grid-cols-4 gap-2 mt-4">
+      <motion.div variants={item} className="grid grid-cols-3 gap-2 mt-4">
         {[
-          { l: 'Protein', v: proteinEaten / Math.max(1, menu.t.protein), txt: `${Math.round(proteinEaten)} g`, icon: <Utensils size={16} />, on: () => setTab('diet') },
           { l: 'Water', v: (day.water * GLASS) / WATER_L[person], txt: `${(day.water * GLASS).toFixed(2).replace(/\.?0+$/, '')} L`, icon: <Droplets size={16} />, on: () => { void patchDay(person, pos.date, (x) => { x.water += 1 }); say('+1 glass (250 ml)') } },
           { l: 'Steps', v: day.steps / STEPS[person], txt: day.steps ? `${(day.steps / 1000).toFixed(1)}k` : 'Log', icon: <Footprints size={16} />, on: () => setStepsOpen(true) },
           { l: 'Workout', v: thisDone || doneToday ? 1 : mainActive ? 0.5 : 0, txt: thisDone || doneToday ? 'Done' : mainActive ? 'Going' : skippedToday ? 'Skipped' : slot?.off ? 'Day off' : res && res.def.kind === 'rest' ? 'Rest' : 'Not yet', icon: <Dumbbell size={16} />, on: () => mainActive && open({ type: 'session' }) },
@@ -275,14 +251,6 @@ export function Today() {
             <div className="text-[13px] font-semibold num">{r.txt}</div><div className="text-[11px] text-mute -mt-1">{r.l}</div>
           </button>))}
       </motion.div>
-
-      {/* Next meal */}
-      {next && nextOpt && <motion.div variants={item}><Card className="mt-3" onClick={() => setTab('diet')}>
-        <div className="flex items-center justify-between"><div className="text-[12px] uppercase tracking-widest text-mute font-semibold">Next meal · {next.s.label}</div>
-          <Chip tone={until <= 0 ? 'accent' : 'default'}>{until <= 0 ? 'Now' : until < 60 ? `in ${until} min` : `in ${Math.floor(until / 60)} h ${until % 60} min`}</Chip></div>
-        <div className="font-medium mt-2 text-[15px]">{mealName(nextOpt, menu.scaled.qty[next.s.id])}</div>
-        <div className="text-[13px] text-mute num mt-0.5">{fmtMin(next.at)} · ≈ {menu.scaled.kcal[next.s.id]} kcal · ≈ {menu.scaled.protein[next.s.id]} g protein</div>
-      </Card></motion.div>}
 
       {/* Quick weigh-in */}
       {!weightHidden && <motion.div variants={item}><Card className="mt-3" id="weigh-card">

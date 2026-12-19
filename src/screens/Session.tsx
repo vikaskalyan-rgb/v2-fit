@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { ArrowLeft, ArrowRight, Check, ChevronDown, Flame, Info, Pause, Pencil, Play, Plus, Repeat, Share2, SkipForward, Star, Timer, Trash2, Trophy, X } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Check, ChevronDown, Flame, Info, Pause, Pencil, Play, Plus, Repeat, Share2, SkipForward, Sparkles, Star, Timer, Trash2, Trophy, X } from 'lucide-react'
 import type { MuscleId, SessionLog, Step } from '../types'
 import { NAME } from '../types'
+import { useCoach } from '../lib/coach'
 import { useStore, usePerson, type Active } from '../store'
 import { db, setWeight } from '../db'
 import { EX, exName } from '../data/exercises'
@@ -70,6 +71,7 @@ function Top({ title, sub, right }: { title: string; sub?: string; right?: React
           {sub && <div className="text-[12px] text-mute truncate">{sub}</div>}
         </div>
         {right}
+        <button type="button" aria-label="Ask your coach" data-testid="session-coach" onClick={() => useCoach.getState().setOpen(true)} className="w-11 h-11 grid place-items-center rounded-full bg-s2 border border-line/60"><Sparkles size={18} className="accent-text" /></button>
       </div>
     </div>
   )

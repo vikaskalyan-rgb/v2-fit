@@ -4,7 +4,7 @@ import type { Person, Profile, ProgramDef, SetLog } from './types'
 import type { MealPlan } from './data/meals.types'
 import { DEFAULT_START } from './engine/calendar'
 
-export type Tab = 'today' | 'plan' | 'diet' | 'progress' | 'library'
+export type Tab = 'today' | 'plan' | 'coach' | 'progress' | 'library'
 export type Overlay =
   | null
   | { type: 'session' }
@@ -13,7 +13,7 @@ export type Overlay =
   | { type: 'review' }
   | { type: 'install' }
   | { type: 'profile'; person: Person }
-  | { type: 'editor'; tab: 'workout' | 'diet' }
+  | { type: 'editor'; tab: 'workout' }
   | { type: 'insights' }
 
 export interface Active {

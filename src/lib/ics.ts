@@ -9,7 +9,7 @@ const pad = (n: number) => String(n).padStart(2, '0')
 const stamp = (date: string, mins: number) => `${date.replace(/-/g, '')}T${pad(Math.floor(mins / 60) % 24)}${pad(mins % 60)}00`
 const DAY = ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU']
 
-/** Recurring .ics for gym sessions and key meals. No server push — the phone's calendar does the reminding. */
+/** Recurring .ics for gym sessions. No server push — the phone's calendar does the reminding. */
 export function buildICS(person: Person, profile: Profile, programStart: string): string {
   const w1 = week1Start(programStart)
   const until = `${programEnd(programStart).replace(/-/g, '')}T183000Z`
@@ -25,12 +25,6 @@ export function buildICS(person: Person, profile: Profile, programStart: string)
     if (s.kind === 'rest') return
     ev(`${person}-gym-${wd}`, addDays(w1, i), gym, Math.max(30, s.minutes), `🏋️ ${NAME[person]} · ${s.title}${s.subtitle ? ` — ${s.subtitle}` : ''}`, `FREQ=WEEKLY;BYDAY=${DAY[i]};UNTIL=${until}`, 'V² Fit')
   })
-  const slots = PLANS[person].slots
-  const times = mealTimes(slots.map((s) => s.id), profile.gymTime)
-  for (const id of ['breakfast', 'lunch', 'post', 'dinner'] as const) {
-    const s = slots.find((x) => x.id === id)
-    if (s && times[id] !== undefined) ev(`${person}-meal-${id}`, w1, Math.round(times[id]!), 20, `🍽️ ${NAME[person]} · ${s.label}`, `FREQ=DAILY;UNTIL=${until}`)
-  }
   L.push('END:VCALENDAR')
   return L.join('\r\n')
 }

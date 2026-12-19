@@ -14,29 +14,15 @@ export interface ReminderItem { date: string; at: number; title: string; body: s
 const FLAG = 'v2fit-reminders'
 const DAYS_AHEAD = 7
 
-/** The next week of reminders for one person: each meal, a nudge before the gym, and three water prompts. Pure, so it can be tested. */
+/** The next week of reminders for one person: a nudge before the gym, and three water prompts. Pure, so it can be tested. */
 export function buildItems(person: Person, today: string, st: { programStart: string; mergeDay0: boolean }, profile: Parameters<typeof targets>[1], swapsByDate: Record<string, Record<string, string>> = {}, skipDates: ReadonlySet<string> = new Set(), skipMap: Record<string, { useOff?: boolean }> = {}): ReminderItem[] {
   const out: ReminderItem[] = []
-  const plan = PLANS[person]
   const [gh, gm] = profile.gymTime.split(':').map(Number)
   const gymAt = (gh || 7) * 60 + (gm || 0)
   for (let i = 0; i < DAYS_AHEAD; i++) {
     const date = addDays(today, i)
     const pos = position(date, st.programStart, st.mergeDay0)
     if (pos.phase === 'before') continue
-    const wIdx = pos.phase === 'program' ? pos.weekInMonth : 1
-    const dIdx = pos.phase === 'program' ? WEEKDAYS.indexOf(pos.weekday) : 6
-    const base = dayMenu(person, wIdx, dIdx, profile.veg)
-    const picks = { ...base, ...(swapsByDate[date] ?? {}) }
-    const chosen = plan.slots.map((s) => ({ slot: s.id, option: optionById(plan, picks[s.id]) ?? optionById(plan, base[s.id])! })).filter((c) => !!c.option)
-    const sc = scaleDay(chosen, targets(person, profile).kcal)
-    const times = mealTimes(plan.slots.map((s) => s.id), profile.gymTime)
-    for (const c of chosen) {
-      const at = times[c.slot]
-      if (at == null) continue
-      const label = plan.slots.find((s) => s.id === c.slot)!.label
-      out.push({ date, at, title: `${label} at ${fmtMin(at)}`, body: `${mealName(c.option, sc.qty[c.slot])} · ≈ ${sc.kcal[c.slot]} kcal, ${sc.protein[c.slot]} g protein`, img: c.option.id, slot: c.slot })
-    }
     const sk: Record<string, { useOff?: boolean }> = { ...Object.fromEntries([...skipDates].map((d) => [d, {}])), ...skipMap }
     const sl = pos.phase === 'program' ? weekPlan(person, weekStartOf(date), offDayOf(person, profile), sk).slots[WEEKDAYS.indexOf(pos.weekday)] : null
     const def = sl ? PROGRAMS[person].days[sl.session] : null

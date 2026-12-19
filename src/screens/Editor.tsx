@@ -7,7 +7,7 @@ import { EXERCISES, exName } from '../data/exercises'
 import { basePlan, PROGRAMS } from '../engine/program'
 import { DEFAULT_PLANS, PLANS } from '../engine/rotation'
 import { DEFAULT_STEPS, DEFAULT_WATER_L, waterTarget, stepsTarget } from '../engine/nutrition'
-import { editMeals, editProgram, resetContent } from '../lib/content'
+import { editProgram, resetContent } from '../lib/content'
 import { Btn, Card, Chip, Section, Segmented, Sheet, Stepper, cx } from '../components/ui'
 
 const KINDS: SessionDef['kind'][] = ['upper', 'lower', 'full', 'cardio', 'active', 'rest']
@@ -16,8 +16,7 @@ const field = 'w-full bg-s2 rounded-xl px-3 min-h-[44px] text-[15px] border bord
 export function Editor() {
   const person = usePerson()
   const s = useStore()
-  const tab = s.overlay?.type === 'editor' ? s.overlay.tab : 'workout'
-  const setTab = (t: 'workout' | 'diet') => s.open({ type: 'editor', tab: t })
+  const tab = 'workout' as const
   useStore((x) => x.contentRev)
   const [confirm, setConfirm] = useState(false)
   const edited = !!s.content[tab === 'workout' ? 'programs' : 'meals'][person]
@@ -29,9 +28,8 @@ export function Editor() {
           <h1 className="display font-semibold text-[20px] flex-1">Edit {NAME[person]}’s plan</h1>
           {edited && <Chip tone="accent">Edited</Chip>}
         </div>
-        <div className="px-4 pb-2"><Segmented id="ed-tab" value={tab} onChange={setTab} options={[{ value: 'workout', label: 'Workout' }, { value: 'diet', label: 'Diet' }]} /></div>
         <div className="flex-1 overflow-y-auto px-4 pb-10 no-scrollbar" id="editor-scroll">
-          {tab === 'workout' ? <WorkoutEditor /> : <DietEditor />}
+          <WorkoutEditor />
           <Section title="Start over">
             <Card>
               <p className="text-[13px] text-mute">Edits sync to both phones. Resetting puts {NAME[person]}’s {tab === 'workout' ? 'workout plan' : 'meal plan'} back to the coach’s version — logged sessions and weights are never touched.</p>
@@ -158,53 +156,3 @@ function WorkoutEditor() {
   )
 }
 
-/* -------------------------------- diet -------------------------------- */
-function DietEditor() {
-  const person = usePerson()
-  const p = useStore((s) => s.profiles[person])
-  const setP = (fn: (x: typeof p) => void) => useStore.getState().set((x) => { fn(x.profiles[person]) })
-  const plan = PLANS[person]
-  const [slotId, setSlotId] = useState(plan.slots[0].id)
-  const slot = plan.slots.find((s) => s.id === slotId) ?? plan.slots[0]
-  const defSlot = DEFAULT_PLANS[person].slots.find((s) => s.id === slot.id)
-  const editSlot = (fn: (s: typeof slot) => void) => editMeals(person, (m) => fn(m.slots.find((s) => s.id === slot.id)!))
-  return (
-    <>
-      <Section title="Daily targets" className="!mt-2">
-        <Card>
-          <div className="grid grid-cols-3 gap-2">
-            <Stepper label="Water (L)" tight value={waterTarget(person, p)} step={0.25} min={1} max={6} onChange={(v) => setP((x) => { x.waterL = v })} />
-            <Stepper label="Steps" tight value={stepsTarget(person, p)} step={500} min={2000} max={20000} onChange={(v) => setP((x) => { x.stepsTarget = v })} />
-            <Stepper label="Protein g/kg" tight value={p.proteinPerKg ?? 1.9} step={0.1} min={1.2} max={2.6} onChange={(v) => setP((x) => { x.proteinPerKg = Math.round(v * 10) / 10 })} />
-          </div>
-          <p className="text-[12px] text-mute mt-2">Calories still come from your stats and goal (see Settings). Coach defaults: {DEFAULT_WATER_L[person]} L, {DEFAULT_STEPS[person].toLocaleString('en-IN')} steps, 1.9 g/kg.</p>
-        </Card>
-      </Section>
-      <Section title="Meals">
-        <div className="-mx-4 px-4 flex gap-2 overflow-x-auto no-scrollbar" role="tablist" aria-label="Meal slot">
-          {plan.slots.map((s) => <button key={s.id} type="button" role="tab" aria-selected={slot.id === s.id} onClick={() => setSlotId(s.id)} className={cx('shrink-0 px-4 min-h-[44px] rounded-2xl border text-[14px] font-semibold', slot.id === s.id ? 'accent-grad text-[#08080c] border-transparent' : 'bg-s1 border-line/60')}>{s.label}</button>)}
-        </div>
-        <p className="text-[12px] text-mute mt-2">Options rotate through the week. Adding or removing options reshuffles which one lands on which day. Egg meals are hidden in Veg mode.</p>
-        <div className="mt-3 space-y-3">
-          {slot.options.map((o, oi) => {
-            const base = defSlot?.options.find((x) => x.id === o.id)
-            return (
-              <Card key={o.id}>
-                <textarea aria-label="Meal name" rows={2} className={cx(field, 'py-2 resize-none')} value={o.name} onChange={(e) => editSlot((s) => { s.options[oi].name = e.target.value })} />
-                {o.carb && <div className="text-[11px] text-mute mt-1">{'{c}'} is replaced by the scaled {o.carb.unit} portion.</div>}
-                <div className="grid grid-cols-2 gap-2 mt-2">
-                  <Stepper label="kcal" tight value={o.kcal} step={10} min={0} max={1500} onChange={(v) => editSlot((s) => { s.options[oi].kcal = v })} />
-                  <Stepper label="Protein g" tight value={o.protein} min={0} max={100} onChange={(v) => editSlot((s) => { s.options[oi].protein = v })} />
-                </div>
-                <div className="flex items-center justify-between mt-2">
-                  <div className="flex gap-1.5">{o.egg && <Chip>egg</Chip>}{!base && <Chip tone="accent">yours</Chip>}</div>
-                  <button type="button" aria-label={`Remove ${o.name}`} disabled={slot.options.length <= 1} onClick={() => editSlot((s) => { s.options.splice(oi, 1) })} className="w-11 h-11 grid place-items-center rounded-xl bg-s2 text-bad disabled:opacity-30"><Trash2 size={18} /></button>
-                </div>
-              </Card>)
-          })}
-          <Btn kind="soft" className="w-full" onClick={() => editSlot((s) => { s.options.push({ id: `u${Date.now().toString(36)}`, name: 'New meal', kcal: 300, protein: 20, g: '' }) })}><Plus size={18} /> Add a {slot.label.toLowerCase()} option</Btn>
-        </div>
-      </Section>
-    </>
-  )
-}

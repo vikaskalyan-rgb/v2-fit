@@ -75,7 +75,7 @@ export function Settings() {
           {tab === 'you' && <>
           <Section title="Reminders">
             <Card>
-              <Row label="Meal, water and gym reminders" sub={remindersSupported() ? 'Pushed from the server to this phone for whoever owns it. Needs the app installed to your Home Screen on iPhone.' : 'Not available in this browser. On iPhone, add the app to your Home Screen first.'}><Toggle label="Reminders" on={rem} onChange={(v) => { if (!remBusy) void toggleRem(v) }} /></Row>
+              <Row label="Water and gym reminders" sub={remindersSupported() ? 'Pushed from the server to this phone for whoever owns it. Needs the app installed to your Home Screen on iPhone.' : 'Not available in this browser. On iPhone, add the app to your Home Screen first.'}><Toggle label="Reminders" on={rem} onChange={(v) => { if (!remBusy) void toggleRem(v) }} /></Row>
               {rem && <Btn kind="soft" className="w-full mt-2" onClick={() => void sendTestReminder().then(() => s.say('Test sent. It should arrive in a few seconds.')).catch((e: Error) => s.say(e.message))}>Send a test reminder</Btn>}
               {rem && <p className="text-[12px] text-mute mt-2">Each phone uploads the next 7 days of reminders whenever you open the app, so open it at least once a week.</p>}
             </Card>
@@ -83,9 +83,7 @@ export function Settings() {
           <Section title={`${NAME[person]}’s profile`}>
             <Card>
               <div className="grid grid-cols-4 gap-2 text-center mb-2">{[['Height', `${p.heightCm} cm`], ['Weight', p.hideWeight && s.me && s.me !== person ? 'Hidden' : `${p.weightKg} kg`], ['Age', `${p.age}`], ['Gym', p.gymTime]].map(([l, v]) => <div key={l} className="rounded-xl bg-s2 py-2"><div className="display font-semibold num">{v}</div><div className="text-[11px] text-mute">{l}</div></div>)}</div>
-              <div className="text-[13px] text-mute num">BMR ≈ {t.bmr} · TDEE ≈ {t.tdee} · Target ≈ {t.kcal} kcal · Protein ≈ {t.protein} g{t.floored ? ' · at the 1,350 floor' : ''}</div>
-              <Btn kind="soft" className="w-full mt-3" onClick={() => s.open({ type: 'profile', person })}>Edit stats, gym time and diet</Btn>
-              <Row label="Diet" sub="Veg-only removes egg meals"><Segmented id="set-veg" small value={p.veg ? 'veg' : 'egg'} onChange={(v) => s.set((x) => { x.profiles[person].veg = v === 'veg' })} options={[{ value: 'egg', label: 'Eggetarian' }, { value: 'veg', label: 'Veg' }]} /></Row>
+              <Btn kind="soft" className="w-full mt-3" onClick={() => s.open({ type: 'profile', person })}>Edit stats and gym time</Btn>
               <Row label="Weekly day off" sub="Sessions re-flow around it (Lower B and Active recovery move one day later). Skipping a day pushes the rest of the week later."><select aria-label="Weekly day off" data-testid="off-day" value={offDayOf(person, p) ?? 'none'} onChange={(e) => { const v = e.target.value as Weekday | 'none'; s.set((x) => { x.profiles[person].offDay = v }); void syncReminders().catch(() => undefined); s.say(v === 'none' ? 'No fixed day off' : `${WD_LABEL[v]} is your day off`) }}
                 className="bg-s2 border border-line/60 rounded-xl px-3 min-h-[44px] text-[15px]"><option value="none">None</option>{WEEKDAYS.map((d) => <option key={d} value={d}>{WD_LABEL[d]}</option>)}</select></Row>
               <Row label="Training split" sub="Hybrid trains each muscle twice a week (Upper/Lower, Push/Pull). Body-part gives chest, back, legs, shoulders, biceps and triceps their own day, once a week. Switching resets any edits you made to the plan."><Segmented id="set-split" small value={p.split ?? 'hybrid'} onChange={(v) => setSplit(person, v as 'hybrid' | 'bodypart')} options={[{ value: 'hybrid', label: 'Hybrid' }, { value: 'bodypart', label: 'Body-part' }]} /></Row>
@@ -101,12 +99,12 @@ export function Settings() {
           {tab === 'plan' && <>
           <Section title="Program" className="!mt-2">
             <Card>
-              <Btn className="w-full mb-2" onClick={() => s.open({ type: 'editor', tab: 'workout' })}><Pencil size={18} /> Edit workouts and meals</Btn>
+              <Btn className="w-full mb-2" onClick={() => s.open({ type: 'editor', tab: 'workout' })}><Pencil size={18} /> Edit workouts</Btn>
               <Row label="Program start date" sub={`Week 1 starts ${fmtDate(week1Start(s.settings.programStart))} · ends ${fmtDate(programEnd(s.settings.programStart), { day: 'numeric', month: 'short', year: 'numeric' })}`}>
                 <input aria-label="Program start date" type="date" value={s.settings.programStart} onChange={(e) => e.target.value && s.set((x) => { x.settings.programStart = e.target.value })} className="bg-s2 rounded-xl px-2 min-h-[44px] text-[14px]" /></Row>
               <Row label="My gym is closed Sunday → start on Monday" sub={sunStart ? 'Day 0 becomes a lighter first session on Week 1 Monday' : 'Only applies when the start date is a Sunday'}><Toggle label="Merge Day 0 into Monday" on={s.settings.mergeDay0} onChange={(v) => s.set((x) => { x.settings.mergeDay0 = v })} /></Row>
               <Btn kind="soft" className="w-full mt-3" onClick={() => downloadICS(person, p, s.settings.programStart)}><CalendarPlus size={18} /> Add to Calendar (.ics)</Btn>
-              <p className="text-[12px] text-mute mt-2">Adds recurring gym sessions and key meals for {NAME[person]} with 15-minute alerts. The app doesn’t send its own reminders — web push without a server isn’t reliable on iPhone, so your calendar does it.</p>
+              <p className="text-[12px] text-mute mt-2">Adds recurring gym sessions for {NAME[person]} with 15-minute alerts. The app doesn’t send its own reminders — web push without a server isn’t reliable on iPhone, so your calendar does it.</p>
             </Card>
           </Section>
 

@@ -1,6 +1,6 @@
 import { Suspense, lazy, useEffect, useState } from 'react'
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion'
-import { BookOpen, CalendarDays, Home, LineChart, Salad, Settings as Cog } from 'lucide-react'
+import { BookOpen, CalendarDays, Home, LineChart, Sparkles, Settings as Cog } from 'lucide-react'
 import { useRegisterSW } from 'virtual:pwa-register/react'
 import { useStore, type Tab } from './store'
 import { NAME, PEOPLE, type Person } from './types'
@@ -12,7 +12,9 @@ import { patchDay, purgeVarsha } from './db'
 import { PLANS } from './engine/rotation'
 import { useSync } from './lib/sync'
 const Plan = lazy(() => import('./screens/Plan').then((m) => ({ default: m.Plan })))
-const Diet = lazy(() => import('./screens/Diet').then((m) => ({ default: m.Diet })))
+const Coach = lazy(() => import('./screens/Coach').then((m) => ({ default: m.Coach })))
+const CoachSheet = lazy(() => import('./screens/Coach').then((m) => ({ default: m.CoachSheet })))
+const CoachFab = lazy(() => import('./screens/Coach').then((m) => ({ default: m.CoachFab })))
 const Progress = lazy(() => import('./screens/Progress').then((m) => ({ default: m.Progress })))
 const Library = lazy(() => import('./screens/Library').then((m) => ({ default: m.Library })))
 const ExerciseDetail = lazy(() => import('./screens/Library').then((m) => ({ default: m.ExerciseDetail })))
@@ -23,7 +25,7 @@ const Review = lazy(() => import('./screens/Review').then((m) => ({ default: m.R
 const SessionScreen = lazy(() => import('./screens/Session').then((m) => ({ default: m.SessionScreen })))
 
 const TABS: { id: Tab; label: string; icon: typeof Home }[] = [
-  { id: 'today', label: 'Today', icon: Home }, { id: 'plan', label: 'Plan', icon: CalendarDays }, { id: 'diet', label: 'Diet', icon: Salad },
+  { id: 'today', label: 'Today', icon: Home }, { id: 'plan', label: 'Plan', icon: CalendarDays }, { id: 'coach', label: 'Coach', icon: Sparkles },
   { id: 'progress', label: 'Progress', icon: LineChart }, { id: 'library', label: 'Library', icon: BookOpen },
 ]
 
@@ -38,7 +40,6 @@ export default function App() {
   const overlay = useStore((s) => s.overlay)
   const toast = useStore((s) => s.toast)
   const me = useStore((s) => s.me)
-  const [meal, setMeal] = useState<{ slot: string; date: string; person: Person } | null>(null)
   const { setTab, open, setPerson } = useStore.getState()
   const { needRefresh: [needRefresh], updateServiceWorker } = useRegisterSW({
     // iPhones keep the home-screen app alive for days, so look for a new version whenever it comes back to the front, and hourly.
@@ -64,21 +65,6 @@ export default function App() {
   useEffect(() => { document.documentElement.dataset.person = person ?? 'vikas'; if (person) void maybeAdjust(person) }, [person])
   // Open on your own profile every time the app starts (the other one is a tap away).
   useEffect(() => { const m = useStore.getState().me; if (m && useStore.getState().profiles[m].onboarded) setPerson(m) }, []) // eslint-disable-line
-  // Reminder taps: "Ate it" arrives as a message; a plain tap (iPhone) arrives as a message or as ?meal= in the address.
-  useEffect(() => {
-    const ok = (d: { slot?: string; date?: string; person?: string }) => !!d.slot && /^\d{4}-\d{2}-\d{2}$/.test(d.date ?? '') && d.person === 'vikas'
-    const q = new URLSearchParams(location.search)
-    const first = { slot: q.get('meal') ?? undefined, date: q.get('date') ?? undefined, person: q.get('p') ?? undefined }
-    if (ok(first)) { setMeal(first as { slot: string; date: string; person: Person }); history.replaceState(null, '', location.pathname) }
-    const on = (e: MessageEvent) => {
-      const d = e.data ?? {}
-      if (!ok(d)) return
-      if (d.type === 'v2fit-ate') { void patchDay(d.person, d.date, (x) => { x.eaten[d.slot] = true }); useStore.getState().say('Meal logged') }
-      else if (d.type === 'v2fit-meal') setMeal({ slot: d.slot, date: d.date, person: d.person })
-    }
-    navigator.serviceWorker?.addEventListener('message', on)
-    return () => navigator.serviceWorker?.removeEventListener('message', on)
-  }, [])
   useEffect(() => { void navigator.storage?.persist?.().catch(() => false) }, [])
   useEffect(() => { void purgeVarsha().catch(() => undefined) }, [])
   useEffect(() => { document.getElementById('main')?.scrollTo(0, 0) }, [tab, person])
@@ -113,7 +99,7 @@ export default function App() {
                   <Suspense fallback={<Skeletons n={4} />} key={contentRev}>
                     {tab === 'today' && <Today />}
                     {tab === 'plan' && <Plan />}
-                    {tab === 'diet' && <Diet />}
+                    {tab === 'coach' && <Coach />}
                     {tab === 'progress' && <Progress />}
                     {tab === 'library' && <Library />}
                   </Suspense>
@@ -139,16 +125,12 @@ export default function App() {
               {overlay?.type === 'editor' && <Editor key="editor" />}
               {overlay?.type === 'review' && <Review key="review" />}
               {overlay?.type === 'profile' && <ProfileForm key="profile" person={overlay.person} sheet />}
+              {tab !== 'coach' && !full && <CoachFab />}
             </Suspense>
-            <Sheet open={!!meal} onClose={() => setMeal(null)} title={meal ? `${PLANS[meal.person].slots.find((x) => x.id === meal.slot)?.label ?? 'Meal'}: did you eat it?` : ''}>
-              <div className="grid grid-cols-2 gap-3 pb-2" data-testid="meal-prompt">
-                <Btn kind="primary" onClick={() => { if (meal) { void patchDay(meal.person, meal.date, (x) => { x.eaten[meal.slot] = true }); useStore.getState().say('Meal logged') } setMeal(null) }}>Ate it</Btn>
-                <Btn kind="soft" onClick={() => setMeal(null)}>Skip</Btn>
-              </div>
-            </Sheet>
             <InstallGuide open={overlay?.type === 'install' || (!standalone && !flags.install && !overlay)} />
           </div>
         )}
+        <Suspense fallback={null}><CoachSheet /></Suspense>
         <AnimatePresence>
           {toast && <motion.div role="status" initial={{ y: 30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 30, opacity: 0 }} className="fixed z-[90] left-1/2 -translate-x-1/2 bottom-24 px-4 py-3 rounded-2xl glass border border-line text-[14px] font-medium max-w-[88vw] text-center">{toast}</motion.div>}
           {needRefresh && <motion.div role="alert" initial={{ y: -30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="fixed z-[95] left-1/2 -translate-x-1/2 top-[calc(env(safe-area-inset-top)+64px)] px-4 py-2 rounded-2xl glass border border-a1/40 text-[14px] flex items-center gap-3">

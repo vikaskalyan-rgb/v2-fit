@@ -133,12 +133,11 @@ export function Insights() {
         <div className="flex-1 overflow-y-auto px-4 pb-10 no-scrollbar" id="insights-scroll">
           {!a ? <Skeletons n={4} /> : (
             <>
-              {a.sum.daysLogged === 0 && <Card className="mt-2"><p className="text-[14px] text-mute">Nothing logged in the last {n} days for {NAME[who]} yet. Tick meals, add water and steps, and finish a workout — this fills in by itself.</p></Card>}
+              {a.sum.daysLogged === 0 && <Card className="mt-2"><p className="text-[14px] text-mute">Nothing logged in the last {n} days for {NAME[who]} yet. Add water and steps, and finish a workout — this fills in by itself.</p></Card>}
               {review && w7 && w7.sum.daysLogged > 0 && <Card className="mt-2 border-a1/40" data-testid="week-card">
                 <div className="text-[12px] uppercase tracking-widest text-mute font-semibold">Your week · last 7 days</div>
-                <div className="grid grid-cols-3 gap-2 mt-2 text-center">
+                <div className="grid grid-cols-2 gap-2 mt-2 text-center">
                   <div><div className="display text-[24px] font-semibold num">{review.workouts}<span className="text-mute text-[15px]"> / {review.planned}</span></div><div className="text-[12px] text-mute">workouts</div></div>
-                  <div><div className="display text-[24px] font-semibold num">{review.proteinDays}<span className="text-mute text-[15px]"> / {review.eatDays || 0}</span></div><div className="text-[12px] text-mute">protein days</div></div>
                   <div><div className="display text-[24px] font-semibold num">{review.weightDelta == null ? '—' : `${review.weightDelta > 0 ? '+' : ''}${review.weightDelta}`}</div><div className="text-[12px] text-mute">kg this week</div></div>
                 </div>
                 {cardio7.seconds > 0 && <div className="mt-2 text-center text-[13px] text-mute" data-testid="cardio-week">Cardio timed: <span className="text-ink font-semibold">{fmtDuration(cardio7.seconds)}</span></div>}
@@ -154,36 +153,12 @@ export function Insights() {
                 <ul className="mt-2 space-y-2">{notes.map((x) => <li key={x.text} className="flex gap-2 text-[14px]"><span aria-hidden className={cx('mt-[7px] w-2 h-2 rounded-full shrink-0', x.tone === 'good' ? 'bg-ok' : x.tone === 'warn' ? 'bg-warn' : 'bg-mute')} /><span><span className="sr-only">{x.tone === 'good' ? 'Good: ' : x.tone === 'warn' ? 'Needs attention: ' : ''}</span>{x.text}</span></li>)}</ul>
               </Card>}
               <div className="grid grid-cols-2 gap-3 mt-3" data-testid="insight-tiles">
-                <Tile icon={<Utensils size={14} />} label="Eaten / day" value={a.sum.avgEaten ? `${a.sum.avgEaten.toLocaleString('en-IN')}` : '—'} sub={`target ${a.target.kcal.toLocaleString('en-IN')} kcal`} />
-                <Tile icon={<Flame size={14} />} label="Burnt / day" value={a.sum.avgBurn ? a.sum.avgBurn.toLocaleString('en-IN') : '—'} sub="estimate, kcal" />
                 <Tile icon={<Dumbbell size={14} />} label="Workouts" value={String(a.sum.workouts)} sub={`${a.sum.minutes} min · ${a.sum.volume.toLocaleString('en-IN')} kg lifted`} />
                 <Tile icon={<Footprints size={14} />} label="Steps / day" value={a.sum.avgSteps ? a.sum.avgSteps.toLocaleString('en-IN') : '—'} sub={`target ${stepsTarget(who, profile).toLocaleString('en-IN')}`} tone={a.sum.avgSteps >= stepsTarget(who, profile) ? 'good' : undefined} />
               </div>
               <Card className="mt-3">
-                <div className="flex items-center justify-between"><span className="text-[13px] text-mute">Daily balance (eaten − burnt)</span><span className={cx('num font-semibold whitespace-nowrap', balanceTone(who, a.sum.net) === 'good' && 'text-ok', balanceTone(who, a.sum.net) === 'warn' && 'text-warn')} data-testid="net">{a.sum.net == null ? '—' : `${a.sum.net > 0 ? '+' : ''}${a.sum.net} kcal`}</span></div>
-                <div className="flex items-center justify-between mt-1"><span className="text-[13px] text-mute">Protein / day</span><span className="num font-semibold">{a.sum.avgProtein ? `${a.sum.avgProtein} g` : '—'} <span className="text-mute font-normal">of {a.target.protein} g</span></span></div>
                 <div className="flex items-center justify-between mt-1"><span className="text-[13px] text-mute">Water / day</span><span className="num font-semibold">{a.sum.avgWater ? `${a.sum.avgWater} L` : '—'}</span></div>
               </Card>
-
-              <Section title="Calories: eaten vs burnt">
-                <Card className="!p-2">
-                  <div className="h-[220px]" role="img" aria-label="Daily calories eaten and burnt">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <ComposedChart data={chart} margin={{ top: 8, right: 8, left: -8, bottom: 0 }}>
-                        <CartesianGrid stroke="rgb(var(--line))" strokeDasharray="3 5" vertical={false} />
-                        <XAxis dataKey="date" tickFormatter={(d) => fmtDate(d, { day: 'numeric', month: 'short' })} tick={axis} axisLine={false} tickLine={false} minTickGap={24} />
-                        <YAxis tick={axis} axisLine={false} tickLine={false} width={44} />
-                        <Tooltip contentStyle={tip} labelFormatter={(d) => fmtDate(String(d))} formatter={(v, nme) => [`${v} kcal`, nme === 'eaten' ? 'Eaten' : 'Burnt (est.)']} />
-                        <Bar dataKey="eaten" fill="var(--a1c)" radius={[6, 6, 0, 0]} isAnimationActive={false}>{chart.map((d) => <Cell key={d.date} fill={d.eaten && (who === 'vikas' ? d.eaten >= a.target.kcal * 0.92 : d.eaten <= a.target.kcal * 1.08) ? 'var(--a1c)' : 'rgb(var(--warn))'} />)}</Bar>
-                        <ReferenceLine y={a.target.kcal} stroke="rgb(var(--mute))" strokeDasharray="4 4" />
-                        <Line dataKey="burn" stroke="var(--a2c)" strokeWidth={3} dot={false} isAnimationActive={false} />
-                      </ComposedChart>
-                    </ResponsiveContainer>
-                  </div>
-                  <div className="flex gap-4 justify-center text-[12px] text-mute pb-1"><span><i className="inline-block w-3 h-3 rounded-sm mr-1 align-[-1px]" style={{ background: 'var(--a1c)' }} />Eaten</span><span><i className="inline-block w-3 h-[3px] mr-1 align-middle" style={{ background: 'var(--a2c)' }} />Burnt (est.)</span><span><i className="inline-block w-3 h-3 rounded-sm mr-1 align-[-1px] bg-warn" />Off target</span><span>┈ Target</span></div>
-                </Card>
-                <p className="text-[12px] text-mute mt-2">Eaten = meals you ticked off, at your scaled portions. Balance only counts days with food logged. Burnt = resting + daily living (BMR × 1.2) + steps + logged workouts. These are estimates for spotting trends, not exact numbers.</p>
-              </Section>
 
               <Section title="Workouts per week">
                 <Card className="!p-2">

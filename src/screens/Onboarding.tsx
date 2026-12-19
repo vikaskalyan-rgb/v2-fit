@@ -16,7 +16,7 @@ export function Onboarding() {
       <div className="flex-1 flex flex-col justify-center">
         <motion.div initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={spring} className="display text-[88px] leading-none font-bold accent-grad-text">V²</motion.div>
         <h1 className="display text-[34px] leading-tight font-semibold mt-4">Two people.<br />One plan each.<br />Let’s go.</h1>
-        <p className="text-mute mt-3 text-[16px]">Your training, meals and progress — in your pocket, even with no signal.</p>
+        <p className="text-mute mt-3 text-[16px]">Your training, coach and progress — in your pocket, even with no signal.</p>
       </div>
       <div className="pb-6">
         <p className="text-[13px] text-mute mb-3">{DISCLAIMER}</p>
@@ -104,8 +104,6 @@ export function ProfileForm({ person, sheet }: { person: Person; sheet?: boolean
         <Segmented id={`sex-${person}`} small value={p.sex} onChange={(v) => up('sex', v)} options={[{ value: 'male', label: 'Male' }, { value: 'female', label: 'Female' }]} /></div>
       <label className="flex items-center justify-between rounded-2xl bg-s2 border border-line/60 px-4 py-3"><span className="text-[15px]">Gym time</span>
         <input type="time" value={p.gymTime} onChange={(e) => up('gymTime', e.target.value || '07:00')} className="bg-s3 rounded-xl px-3 min-h-[44px] num" /></label>
-      <div className="flex items-center justify-between rounded-2xl bg-s2 border border-line/60 px-4 py-3"><span className="text-[15px]">Diet</span>
-        <Segmented id={`veg-${person}`} small value={p.veg ? 'veg' : 'egg'} onChange={(v) => up('veg', v === 'veg')} options={[{ value: 'egg', label: 'Eggetarian' }, { value: 'veg', label: 'Veg only' }]} /></div>
     </div>
   )
   if (sheet) return (
@@ -115,7 +113,7 @@ export function ProfileForm({ person, sheet }: { person: Person; sheet?: boolean
     <div className="relative z-10 h-dvh-full flex flex-col max-w-[520px] mx-auto safe-t safe-b">
       <div className="flex-1 overflow-y-auto px-5 pt-8 pb-4 no-scrollbar">
         <h1 className="display text-[30px] font-semibold">A few numbers, {NAME[person]}</h1>
-        <p className="text-mute mt-1 mb-5">So your meals and targets fit you.</p>
+        <p className="text-mute mt-1 mb-5">So your plan and targets fit you.</p>
         {body}
       </div>
       <div className="px-5 pb-6 flex gap-2">
