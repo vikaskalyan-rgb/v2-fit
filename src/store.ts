@@ -4,7 +4,7 @@ import type { Person, Profile, ProgramDef, SetLog } from './types'
 import type { MealPlan } from './data/meals.types'
 import { DEFAULT_START } from './engine/calendar'
 
-export type Tab = 'today' | 'plan' | 'coach' | 'progress' | 'library'
+export type Tab = 'today' | 'plan' | 'progress' | 'library'
 export type Overlay =
   | null
   | { type: 'session' }

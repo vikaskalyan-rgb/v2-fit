@@ -3,14 +3,11 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 
-const ART = process.env.ARTIFACT === '1'
 export default defineConfig({
-  base: ART ? './' : '/',
-  resolve: ART ? { alias: { 'virtual:pwa-register/react': '/src/pwa-stub.ts' } } : {},
   define: { __BUILD_ID__: JSON.stringify((process.env.VERCEL_GIT_COMMIT_SHA ?? 'dev').slice(0, 7)) },
   plugins: [
     react(),
-    ...(ART ? [] : [VitePWA({
+    VitePWA({
       registerType: 'prompt',
       includeAssets: ['icons/*.png', 'icons/*.svg'],
       manifest: {
@@ -50,8 +47,8 @@ export default defineConfig({
           },
         ],
       },
-    })]),
+    }),
   ],
-  build: { target: 'es2020', chunkSizeWarningLimit: 900, ...(ART ? { outDir: 'dist-artifact', assetsInlineLimit: 0 } : {}) },
+  build: { target: 'es2020', chunkSizeWarningLimit: 900 },
   test: { environment: 'node', include: ['src/**/*.test.ts'] },
 })

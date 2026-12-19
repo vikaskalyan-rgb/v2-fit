@@ -4,7 +4,6 @@ import { pgDb } from './db.js'
 import * as webpush from 'web-push'
 import { createPush } from './push.js'
 import { createBackups } from './backups.js'
-import { createCoach } from './coach.js'
 
 const url = process.env.DATABASE_URL
 if (!url) { console.error('DATABASE_URL is not set'); process.exit(1) }
@@ -14,9 +13,7 @@ const sharedKey = process.env.SHARED_KEY ?? ''
 if (sharedKey && sharedKey.length < 24) { console.error('SHARED_KEY must be at least 24 characters'); process.exit(1) }
 const push = createPush(db, webpush)
 const backups = createBackups(db)
-const coach = createCoach({ apiKey: process.env.ANTHROPIC_API_KEY ?? '', model: process.env.COACH_MODEL })
-console.log(coach.enabled ? 'coach: on' : 'coach: off (set ANTHROPIC_API_KEY)')
-const app = createApp(db, { origins: [...DEFAULT_ORIGINS, ...extra], sharedKey, push, backups, coach })
+const app = createApp(db, { origins: [...DEFAULT_ORIGINS, ...extra], sharedKey, push, backups })
 
 let tries = 0
 async function migrate() {

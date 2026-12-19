@@ -11,7 +11,6 @@ export const SHARED_HOUSEHOLD = '00000000-0000-4000-8000-000000000001'
 
 import { PUSH_SCHEMA, PushError } from './push.js'
 import { BACKUP_SCHEMA } from './backups.js'
-import { CoachError, costUsd } from './coach.js'
 
 export const SCHEMA = `
 create table if not exists households (
@@ -49,16 +48,7 @@ create table if not exists records (
 create index if not exists records_household_seq on records (household_id, seq);
 create index if not exists devices_household on devices (household_id);
 ${PUSH_SCHEMA}
-${BACKUP_SCHEMA}
-create table if not exists coach_usage (
-  household_id uuid not null references households(id) on delete cascade,
-  day date not null,
-  calls int not null default 0,
-  tokens_in bigint not null default 0,
-  tokens_out bigint not null default 0,
-  usd numeric(10,5) not null default 0,
-  primary key (household_id, day)
-);`
+${BACKUP_SCHEMA}`
 
 export const KINDS = new Set(['session', 'weight', 'measure', 'day', 'profile', 'settings', 'badges', 'grocery', 'content', 'avatar'])
 const MAX_BODY = 4 * 1024 * 1024
@@ -121,8 +111,6 @@ export function createApp(db, opts = {}) {
   const log = opts.log ?? ((...a) => console.log(...a))
   const push = opts.push ?? null
   const backups = opts.backups ?? null
-  const coach = opts.coach ?? null
-  const coachLimit = limiter(opts.coachLimit ?? 40, 10 * 60 * 1000)
   const viaPush = (fn) => fn().catch((e) => { throw e instanceof PushError ? new HttpError(e.status, e.message) : e })
 
   async function auth(req) {
@@ -318,29 +306,6 @@ export function createApp(db, opts = {}) {
       if (m === 'PUT' && p === '/api/push/subscription') return [200, await viaPush(async () => push.save(a.deviceId, await readJson(req)))]
       if (m === 'DELETE' && p === '/api/push/subscription') return [200, await push.remove(a.deviceId)]
       if (m === 'POST' && p === '/api/push/test') return [200, await viaPush(() => push.test(a.deviceId))]
-    }
-    if (m === 'POST' && p === '/api/coach') {
-      if (!coach) throw new HttpError(404, 'The coach is not enabled on this server')
-      const a = await auth(req)
-      if (!coachLimit(a.deviceId)) throw new HttpError(429, 'Slow down a little. Try again in a few minutes.')
-      try {
-        const out = await coach.chat(a.householdId, await readJson(req))
-        const usd = costUsd(coach.model, out.usage, opts.env ?? process.env)
-        await db.query(`insert into coach_usage (household_id, day, calls, tokens_in, tokens_out, usd) values ($1, (now() at time zone 'Asia/Kolkata')::date, 1, $2, $3, $4)
-          on conflict (household_id, day) do update set calls = coach_usage.calls + 1, tokens_in = coach_usage.tokens_in + $2, tokens_out = coach_usage.tokens_out + $3, usd = coach_usage.usd + $4`,
-          [a.householdId, out.usage.in, out.usage.out, usd]).catch(() => {})
-        return [200, out]
-      }
-      catch (e) { throw e instanceof CoachError ? new HttpError(e.status, e.message) : e }
-    }
-    if (m === 'GET' && p === '/api/coach/status') {
-      const a = await auth(req)
-      const env = opts.env ?? process.env
-      const t = await db.query(`select coalesce(sum(calls),0)::int as calls, coalesce(sum(usd),0)::float as usd,
-        coalesce(sum(case when day = (now() at time zone 'Asia/Kolkata')::date then calls end),0)::int as today_calls,
-        coalesce(sum(case when day >= date_trunc('month', now() at time zone 'Asia/Kolkata')::date then usd end),0)::float as month_usd from coach_usage where household_id = $1`, [a.householdId])
-      const r = t.rows[0]
-      return [200, { enabled: !!coach?.enabled, model: coach?.model ?? null, budget: Number(env.COACH_BUDGET_USD) > 0 ? Number(env.COACH_BUDGET_USD) : 5, spent: r.usd, month: r.month_usd, calls: r.calls, todayCalls: r.today_calls }]
     }
     if (p.startsWith('/api/backups')) {
       if (!backups) throw new HttpError(404, 'Backups are not enabled on this server')
