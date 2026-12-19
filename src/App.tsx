@@ -5,6 +5,7 @@ import { useRegisterSW } from 'virtual:pwa-register/react'
 import { useStore, type Tab } from './store'
 import { NAME, PEOPLE, type Person } from './types'
 import { Btn, Sheet, Skeletons, cx, spring } from './components/ui'
+import { inClaude } from './lib/inClaude'
 import { Onboarding, ProfileForm, InstallGuide } from './screens/Onboarding'
 import { Today } from './screens/Today'
 import { maybeAdjust } from './lib/adjust'
@@ -127,7 +128,7 @@ export default function App() {
               {overlay?.type === 'profile' && <ProfileForm key="profile" person={overlay.person} sheet />}
               {tab !== 'coach' && !full && <CoachFab />}
             </Suspense>
-            <InstallGuide open={overlay?.type === 'install' || (!standalone && !flags.install && !overlay)} />
+            <InstallGuide open={overlay?.type === 'install' || (!standalone && !flags.install && !overlay && !inClaude())} />
           </div>
         )}
         <Suspense fallback={null}><CoachSheet /></Suspense>
