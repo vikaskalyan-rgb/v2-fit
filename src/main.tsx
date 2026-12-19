@@ -8,6 +8,9 @@ import { watchContent } from './lib/content'
 import { consumeSetupLink, startSync } from './lib/sync'
 import { startReminders } from './lib/reminders'
 import { setSimulatedNow } from './engine/calendar'
+import { useRemoteMedia } from './lib/mediaBase'
+import { inClaude } from './lib/inClaude'
+if (inClaude()) useRemoteMedia()
 
 const sim = new URLSearchParams(location.search).get('simulate') ?? sessionStorage.getItem('v2fit-simulate')
 if (sim) { setSimulatedNow(sim); sessionStorage.setItem('v2fit-simulate', sim) }

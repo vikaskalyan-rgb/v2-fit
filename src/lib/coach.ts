@@ -8,6 +8,7 @@ import { EX, EXERCISES, exName } from '../data/exercises'
 import { cardioTarget, coreOn } from '../data/core'
 import { cardioTotals } from './cardio'
 import { editProgram, setSplit } from './content'
+import { askInClaude, inClaude } from './inClaude'
 import { getCfg, syncNow } from './sync'
 import { WD_LABEL, WEEKDAYS, type Block, type Lift, type Person, type ProgramDef, type SessionLog, type Weekday } from '../types'
 
@@ -233,6 +234,14 @@ export const useCoach = create<CoachState>((set, get) => ({
     save(msgs); set({ msgs, busy: true })
     const fail = (message: string) => { const m = [...get().msgs, { id: uid(), role: 'assistant' as const, content: message, at: Date.now(), error: true }]; save(m); set({ msgs: m, busy: false }) }
     try {
+      if (inClaude()) {
+        const context = await buildContext(person)
+        const transcript = history(msgs, person).map((h) => `${h.role === 'user' ? 'Vikas' : 'Coach'}: ${h.content}`).join('\n\n')
+        const a = await askInClaude(transcript, context, catalog())
+        const reply: CoachMsg = { id: uid(), role: 'assistant', content: a.text || (a.proposals.length ? 'Here is what I would change:' : '…'), at: Date.now(), proposals: a.proposals.map((p) => ({ id: p.id, tool: p.tool as ToolName, input: p.input, status: 'open' as const })) }
+        const m = [...get().msgs, reply]; save(m); set({ msgs: m, busy: false })
+        return
+      }
       if (typeof navigator !== 'undefined' && navigator.onLine === false) return fail('You are offline. The coach needs a connection; your workout logging still works.')
       if (!getCfg()) await syncNow()
       const cfg = getCfg()
@@ -248,6 +257,8 @@ export const useCoach = create<CoachState>((set, get) => ({
       const reply: CoachMsg = { id: uid(), role: 'assistant', content: j.text ?? '…', at: Date.now(), proposals: (j.proposals ?? []).map((p) => ({ id: p.id, tool: p.tool, input: p.input, status: 'open' as const })) }
       const m = [...get().msgs, reply]; save(m); set({ msgs: m, busy: false })
     } catch (e) {
+      const code = (e as { code?: string }).code
+      if (inClaude()) return fail(code === 'rate_limited' ? 'Your Claude plan is rate-limited right now. Try again in a few minutes.' : code === 'not_granted' ? 'Allow the app to ask Claude when prompted, then send again.' : (e as Error).message || 'Claude could not answer that. Try again.')
       fail((e as Error).name === 'AbortError' ? 'The coach took too long to answer. Try again.' : 'Could not reach the coach. Check your connection and try again.')
     }
   },
