@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { Check, Send, Sparkles, Trash2, X } from 'lucide-react'
 import { useStore, usePerson } from '../store'
-import { useCoach, check, describe, type CoachMsg } from '../lib/coach'
+import { useCoach, check, describe, fetchUsage, type CoachMsg, type CoachUsage } from '../lib/coach'
 import { Btn, cx } from '../components/ui'
 
 const STARTERS = [
@@ -53,6 +53,28 @@ function Bubble({ m }: { m: CoachMsg }) {
 }
 
 /** The chat itself. Used as the Coach tab and inside the floating sheet. */
+function UsageBar() {
+  const busy = useCoach((s) => s.busy)
+  const n = useCoach((s) => s.msgs.length)
+  const [u, setU] = useState<CoachUsage | null>(null)
+  useEffect(() => { if (!busy) void fetchUsage().then(setU) }, [busy, n])
+  if (!u || !u.enabled) return null
+  const pct = Math.min(100, Math.round((u.spent / u.budget) * 100))
+  const left = Math.max(0, u.budget - u.spent)
+  const tone = pct >= 70 ? 'bg-warn' : 'bg-ok'
+  const model = /haiku/i.test(u.model ?? '') ? 'Haiku' : /opus/i.test(u.model ?? '') ? 'Opus' : 'Sonnet'
+  return (
+    <div className="rounded-2xl bg-s2 border border-line/60 px-3 py-2" data-testid="coach-usage" role="group" aria-label="Coach usage">
+      <div className="flex items-baseline justify-between text-[12px]">
+        <span className="font-semibold">≈ ${u.spent.toFixed(2)} <span className="text-mute font-normal">of ${u.budget.toFixed(0)} credit used</span></span>
+        <span className="text-mute">${left.toFixed(2)} left · {u.todayCalls} today · {model}</span>
+      </div>
+      <div className="h-1.5 rounded-full bg-line/60 mt-1.5 overflow-hidden" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}><div className={cx('h-full rounded-full', tone)} style={{ width: `${Math.max(2, pct)}%` }} /></div>
+      <div className="text-[11px] text-mute mt-1">Estimate from tokens used. Your Anthropic console shows the exact balance.</div>
+    </div>
+  )
+}
+
 export function CoachChat({ sheet = false }: { sheet?: boolean }) {
   const msgs = useCoach((s) => s.msgs)
   const busy = useCoach((s) => s.busy)
@@ -66,6 +88,7 @@ export function CoachChat({ sheet = false }: { sheet?: boolean }) {
   return (
     <div className={cx('flex flex-col', sheet ? 'min-h-full' : 'min-h-[calc(100dvh-13rem)]')}>
       <div className="flex-1 space-y-3 pb-4">
+        <UsageBar />
         {!sheet && (
           <div className="flex items-center gap-2">
             <h1 className="display text-[30px] font-semibold flex-1">Coach</h1>

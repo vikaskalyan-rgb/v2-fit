@@ -87,6 +87,14 @@ function cleanMessages(raw) {
 /**
  * @param {{ apiKey?: string, model?: string, fetch?: typeof fetch, dailyMax?: number }} opts
  */
+/** Rough $ per million tokens (input, output). Estimates only: override with COACH_PRICE_IN / COACH_PRICE_OUT. */
+export function prices(model, env = {}) {
+  const inn = Number(env.COACH_PRICE_IN), out = Number(env.COACH_PRICE_OUT)
+  if (inn > 0 && out > 0) return { in: inn, out }
+  return /haiku/i.test(model) ? { in: 1, out: 5 } : { in: 3, out: 15 }
+}
+export const costUsd = (model, usage, env) => { const p = prices(model, env); return ((usage?.in ?? 0) * p.in + (usage?.out ?? 0) * p.out) / 1e6 }
+
 export function createCoach(opts = {}) {
   const apiKey = opts.apiKey ?? ''
   const model = opts.model || 'claude-sonnet-5-5'
@@ -96,6 +104,7 @@ export function createCoach(opts = {}) {
   const today = () => new Date().toISOString().slice(0, 10)
   return {
     enabled: !!apiKey,
+    model,
     async chat(householdId, body) {
       if (!apiKey) throw new CoachError(503, 'The coach is not set up yet: add ANTHROPIC_API_KEY on the server.')
       const messages = cleanMessages(body?.messages)
@@ -130,7 +139,7 @@ export function createCoach(opts = {}) {
       }
       const text = (j.content ?? []).filter((b) => b.type === 'text').map((b) => b.text).join('\n').trim()
       const proposals = (j.content ?? []).filter((b) => b.type === 'tool_use' && TOOL_NAMES.has(b.name)).slice(0, 4).map((b) => ({ id: String(b.id), tool: b.name, input: b.input ?? {} }))
-      return { text: text || (proposals.length ? 'Here is what I would change:' : '…'), proposals, usage: { in: j.usage?.input_tokens ?? 0, out: j.usage?.output_tokens ?? 0 } }
+      return { text: text || (proposals.length ? 'Here is what I would change:' : '…'), proposals, usage: { in: Math.round((j.usage?.input_tokens ?? 0) + 1.25 * (j.usage?.cache_creation_input_tokens ?? 0) + 0.1 * (j.usage?.cache_read_input_tokens ?? 0)), out: j.usage?.output_tokens ?? 0 } }
     },
   }
 }

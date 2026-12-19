@@ -263,3 +263,14 @@ export const useCoach = create<CoachState>((set, get) => ({
     }
   },
 }))
+
+export interface CoachUsage { enabled: boolean; model: string | null; budget: number; spent: number; month: number; calls: number; todayCalls: number }
+/** What the coach has cost so far (an estimate kept by the server), or null when it cannot be read. */
+export async function fetchUsage(): Promise<CoachUsage | null> {
+  try {
+    const cfg = getCfg()
+    if (!cfg || inClaude()) return null
+    const r = await fetch(`${cfg.api}/api/coach/status`, { headers: { Authorization: `Bearer ${cfg.token}` } })
+    return r.ok ? ((await r.json()) as CoachUsage) : null
+  } catch { return null }
+}

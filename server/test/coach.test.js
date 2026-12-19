@@ -61,3 +61,17 @@ test('coach: daily cap per household', async () => {
   await assert.rejects(() => c.chat('h', m), /Daily coach limit/)
   await c.chat('other', m)
 })
+
+test('coach: counts usage and reports an estimated spend against the budget', async () => {
+  const fetch = async () => reply([{ type: 'text', text: 'ok' }], 200, { usage: { input_tokens: 1000000, output_tokens: 100000 } })()
+  const s = await startServer({ sharedKey: KEY, openLimit: 1000, coach: createCoach({ apiKey: 'sk-test', model: 'claude-sonnet-5-5', fetch }), env: { COACH_BUDGET_USD: '10' } })
+  try {
+    const t = await join(s)
+    const before = (await s.call('GET', '/api/coach/status', { token: t })).body
+    assert.equal(before.spent, 0); assert.equal(before.budget, 10); assert.equal(before.calls, 0)
+    await s.call('POST', '/api/coach', { token: t, body: { messages: [{ role: 'user', content: 'hi' }] } })
+    const after = (await s.call('GET', '/api/coach/status', { token: t })).body
+    assert.equal(after.calls, 1); assert.equal(after.todayCalls, 1)
+    assert.ok(Math.abs(after.spent - 4.5) < 0.01, `spent ${after.spent}`) // 1M in x $3 + 0.1M out x $15
+  } finally { await s.close() }
+})
